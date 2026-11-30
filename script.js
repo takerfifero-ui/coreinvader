@@ -717,27 +717,68 @@ function renderTorneoForm(torneo) {
     }
 
     const memberCount = tipo === '3v3' ? 3 : 5;
+    const maxSuplentes = tipo === '3v3' ? 1 : 2;
+
     let membersHtml = '';
     for (let i = 1; i <= memberCount; i++) {
-        const label = i === 1 ? 'Líder del Equipo (Tú)' : `Integrante #${i}`;
+        const label = i === 1 ? 'Líder del Equipo (Capitán)' : `Integrante Titular #${i}`;
         membersHtml += `
-      <div class="member-fields">
-        <h4>👤 ${label}</h4>
+      <div class="member-fields" style="border:1px solid rgba(0,229,255,0.25);border-radius:8px;padding:15px;margin-bottom:15px;background:rgba(0,0,0,0.25);">
+        <h4 style="color:var(--cyan-neon);margin-bottom:12px;font-size:0.95rem;">👤 ${label}</h4>
         <div class="form-group">
           <label>Nombre del Participante</label>
           <input type="text" class="form-control" id="reg-mn-${torneo.id}-${i}" placeholder="Nombre real del jugador">
         </div>
         <div class="form-group">
-          <label>Nick del Juego</label>
+          <label>Nick del Juego (In-Game Name)</label>
           <input type="text" class="form-control" id="reg-mk-${torneo.id}-${i}" placeholder="Nick en Mobile Legends">
         </div>
         <div class="form-group">
           <label>ID del Juego</label>
           <input type="text" class="form-control" id="reg-mi-${torneo.id}-${i}" placeholder="Ej: 123456789 (1234)">
         </div>
+        <div class="form-group">
+          <label>📧 Correo Electrónico <span style="color:var(--gold);">(para recibir horarios y alertas)</span></label>
+          <input type="email" class="form-control" id="reg-me-${torneo.id}-${i}" placeholder="correo${i}@gmail.com">
+        </div>
       </div>
     `;
     }
+
+    let suplentesHtml = `
+      <div style="margin:20px 0 15px;padding:12px 15px;background:rgba(255,184,0,0.06);border:1px dashed rgba(255,184,0,0.35);border-radius:8px;">
+        <h4 style="color:var(--gold);font-family:'Orbitron',sans-serif;font-size:0.9rem;margin-bottom:6px;">
+          🛡️ JUGADORES SUPLENTES (OPCIONAL — MÁXIMO ${maxSuplentes})
+        </h4>
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px;">
+          Puedes registrar ${maxSuplentes === 1 ? '1 suplente' : 'hasta 2 suplentes'} por si algún titular tiene inconvenientes. Si completas un suplente, ingresa todos sus datos.
+        </p>
+    `;
+
+    for (let s = 1; s <= maxSuplentes; s++) {
+        suplentesHtml += `
+        <div class="suplente-fields" style="border:1px solid rgba(255,184,0,0.2);border-radius:6px;padding:12px;margin-bottom:12px;background:rgba(10,12,18,0.5);">
+          <h5 style="color:var(--gold);font-size:0.85rem;margin-bottom:8px;">🛡️ Suplente #${s} (Opcional)</h5>
+          <div class="form-group">
+            <label style="font-size:0.8rem;">Nombre del Suplente</label>
+            <input type="text" class="form-control" id="reg-sn-${torneo.id}-${s}" placeholder="Nombre real">
+          </div>
+          <div class="form-group">
+            <label style="font-size:0.8rem;">Nick del Juego</label>
+            <input type="text" class="form-control" id="reg-sk-${torneo.id}-${s}" placeholder="Nick en MLBB">
+          </div>
+          <div class="form-group">
+            <label style="font-size:0.8rem;">ID del Juego</label>
+            <input type="text" class="form-control" id="reg-si-${torneo.id}-${s}" placeholder="Ej: 987654321 (4321)">
+          </div>
+          <div class="form-group">
+            <label style="font-size:0.8rem;">Correo Electrónico</label>
+            <input type="email" class="form-control" id="reg-se-${torneo.id}-${s}" placeholder="suplente${s}@gmail.com">
+          </div>
+        </div>
+      `;
+    }
+    suplentesHtml += `</div>`;
 
     return `
     <div class="mt-20">
@@ -746,14 +787,11 @@ function renderTorneoForm(torneo) {
         <input type="text" class="form-control" id="reg-team-${torneo.id}" placeholder="Nombre oficial de tu equipo / escuadra">
       </div>
       <div class="form-group">
-        <label>📱 Número de Teléfono / WhatsApp de Contacto (Líder del Equipo)</label>
-        <input type="tel" class="form-control" id="reg-tel-${torneo.id}" placeholder="Ej: +51 987654321 (con WhatsApp para coordinar partidas)">
-      </div>
-      <div class="form-group">
-        <label>📧 Correo Electrónico del Líder <span style="color:var(--gold);">(para recibir notificaciones del torneo)</span></label>
-        <input type="email" class="form-control email-field" id="reg-email-${torneo.id}" placeholder="tucorreo@gmail.com">
+        <label>📱 Número de WhatsApp de Contacto (Líder / Capitán)</label>
+        <input type="tel" class="form-control" id="reg-tel-${torneo.id}" placeholder="Ej: +51 987654321 (con WhatsApp activo para coordinar sala)">
       </div>
       ${membersHtml}
+      ${suplentesHtml}
       <button type="button" class="btn btn-gold" style="width:100%;font-size:1.05rem;" onclick="submitRegistroTeam('${torneo.id}', '${tipo}')">
         ⚡ REGISTRAR EQUIPO (${tipo})
       </button>
@@ -781,6 +819,11 @@ function submitRegistro1v1(torneoId) {
     const emailEl = document.getElementById(`reg-email-${torneoId}`);
     const email = emailEl ? emailEl.value.trim() : '';
 
+    if (email && email.indexOf('@') === -1) {
+        showToast('Ingresa un correo electrónico válido', 'error');
+        return;
+    }
+
     showToast('Validando registro y cupo...', 'info');
 
     const lider = { nombre, nick, gameId, telefono, email };
@@ -795,7 +838,7 @@ function submitRegistro1v1(torneoId) {
             }
         })
         .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
-        .registrarEnTorneo(torneoId, '', '1v1', lider, [lider], telefono, email);
+        .registrarEnTorneo(torneoId, '', '1v1', lider, [lider], telefono, email, []);
 }
 
 function submitRegistroTeam(torneoId, tipo) {
@@ -814,22 +857,32 @@ function submitRegistroTeam(torneoId, tipo) {
     }
 
     const memberCount = tipo === '3v3' ? 3 : 5;
+    const maxSuplentes = tipo === '3v3' ? 1 : 2;
     const miembros = [];
     const seenGids = new Set();
     const seenNicks = new Set();
+    const seenEmails = new Set();
 
     for (let i = 1; i <= memberCount; i++) {
         const nombre = document.getElementById(`reg-mn-${torneoId}-${i}`).value.trim();
         const nick = document.getElementById(`reg-mk-${torneoId}-${i}`).value.trim();
         const gameId = document.getElementById(`reg-mi-${torneoId}-${i}`).value.trim();
+        const emailEl = document.getElementById(`reg-me-${torneoId}-${i}`);
+        const email = emailEl ? emailEl.value.trim() : '';
 
         if (!nombre || !nick || !gameId) {
-            showToast(`Faltan datos del ${i === 1 ? 'Líder' : 'Integrante #' + i}`, 'error');
+            showToast(`Faltan datos del ${i === 1 ? 'Líder / Capitán' : 'Integrante Titular #' + i}`, 'error');
+            return;
+        }
+
+        if (!email || email.indexOf('@') === -1) {
+            showToast(`Ingresa un correo electrónico válido para el ${i === 1 ? 'Líder / Capitán' : 'Integrante Titular #' + i}`, 'error');
             return;
         }
 
         const cleanG = gameId.toLowerCase();
         const cleanN = nick.toLowerCase();
+        const cleanE = email.toLowerCase();
 
         if (seenGids.has(cleanG)) {
             showToast(`El Game ID "${gameId}" está repetido en el integrante #${i}. Cada jugador debe tener su propio ID.`, 'error');
@@ -839,25 +892,74 @@ function submitRegistroTeam(torneoId, tipo) {
             showToast(`El Nick "${nick}" está repetido en el integrante #${i}.`, 'error');
             return;
         }
+        if (seenEmails.has(cleanE)) {
+            showToast(`El correo "${email}" está repetido dentro de tu mismo equipo.`, 'error');
+            return;
+        }
 
         seenGids.add(cleanG);
         seenNicks.add(cleanN);
-        miembros.push({ nombre, nick, gameId });
+        seenEmails.add(cleanE);
+        miembros.push({ nombre, nick, gameId, email });
+    }
+
+    // Suplentes opcionales
+    const suplentes = [];
+    for (let s = 1; s <= maxSuplentes; s++) {
+        const sNombreEl = document.getElementById(`reg-sn-${torneoId}-${s}`);
+        const sNickEl = document.getElementById(`reg-sk-${torneoId}-${s}`);
+        const sGidEl = document.getElementById(`reg-si-${torneoId}-${s}`);
+        const sEmailEl = document.getElementById(`reg-se-${torneoId}-${s}`);
+
+        const sNombre = sNombreEl ? sNombreEl.value.trim() : '';
+        const sNick = sNickEl ? sNickEl.value.trim() : '';
+        const sGid = sGidEl ? sGidEl.value.trim() : '';
+        const sEmail = sEmailEl ? sEmailEl.value.trim() : '';
+
+        // Si se empezó a llenar algún dato del suplente, exigir todos
+        if (sNombre || sNick || sGid || sEmail) {
+            if (!sNombre || !sNick || !sGid || !sEmail) {
+                showToast(`Completa todos los datos (Nombre, Nick, ID y Correo) del Suplente #${s}`, 'error');
+                return;
+            }
+            if (sEmail.indexOf('@') === -1) {
+                showToast(`Ingresa un correo válido para el Suplente #${s}`, 'error');
+                return;
+            }
+
+            const cleanSG = sGid.toLowerCase();
+            const cleanSN = sNick.toLowerCase();
+            const cleanSE = sEmail.toLowerCase();
+
+            if (seenGids.has(cleanSG)) {
+                showToast(`El Game ID "${sGid}" del Suplente #${s} ya está registrado en tu equipo.`, 'error');
+                return;
+            }
+            if (seenNicks.has(cleanSN)) {
+                showToast(`El Nick "${sNick}" del Suplente #${s} ya está registrado en tu equipo.`, 'error');
+                return;
+            }
+            if (seenEmails.has(cleanSE)) {
+                showToast(`El Correo "${sEmail}" del Suplente #${s} ya está registrado en tu equipo.`, 'error');
+                return;
+            }
+
+            seenGids.add(cleanSG);
+            seenNicks.add(cleanSN);
+            seenEmails.add(cleanSE);
+            suplentes.push({ nombre: sNombre, nick: sNick, gameId: sGid, email: sEmail, suplenteNum: s });
+        }
     }
 
     showToast('Validando jugadores y enviando inscripción...', 'info');
 
-    const lider = miembros[0];
+    const lider = Object.assign({}, miembros[0]);
     lider.telefono = telefono;
-
-    const emailEl = document.getElementById(`reg-email-${torneoId}`);
-    const email = emailEl ? emailEl.value.trim() : '';
-    if (email) lider.email = email;
 
     google.script.run
         .withSuccessHandler(r => {
             if (r && r.success) {
-                showToast(`¡Equipo ${teamName} registrado con éxito! Cupos restantes: ${r.cuposRestantes}${email ? ' — Revisa tu correo ✉️' : ''}`, 'success');
+                showToast(`¡Equipo ${teamName} registrado con éxito! Cupos restantes: ${r.cuposRestantes} — Revisa los correos ✉️`, 'success');
                 loadTorneoRegistro();
                 loadHistorial();
             } else {
@@ -865,7 +967,7 @@ function submitRegistroTeam(torneoId, tipo) {
             }
         })
         .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
-        .registrarEnTorneo(torneoId, teamName, tipo, lider, miembros, telefono, email);
+        .registrarEnTorneo(torneoId, teamName, tipo, lider, miembros, telefono, lider.email, suplentes);
 }
 
 // ---- CUENTA REGRESIVA UNIVERSAL Y SEGURA ----
@@ -1110,28 +1212,28 @@ function abrirEditarTorneo(id, nombre, tipo, estado, fechaApertura, horaApertura
         <div class="form-group">
             <label>Tipo</label>
             <select class="form-control" id="editTorneoTipo">
-                <option value="1v1" ${tipo==='1v1'?'selected':''}>⚔️ 1 vs 1</option>
-                <option value="3v3" ${tipo==='3v3'?'selected':''}>👥 3 vs 3</option>
-                <option value="5v5" ${tipo==='5v5'?'selected':''}>🏟️ 5 vs 5</option>
+                <option value="1v1" ${tipo === '1v1' ? 'selected' : ''}>⚔️ 1 vs 1</option>
+                <option value="3v3" ${tipo === '3v3' ? 'selected' : ''}>👥 3 vs 3</option>
+                <option value="5v5" ${tipo === '5v5' ? 'selected' : ''}>🏟️ 5 vs 5</option>
             </select>
         </div>
         <div class="form-group">
             <label>Estado</label>
             <select class="form-control" id="editTorneoEstado">
-                <option value="activo" ${estado==='activo'?'selected':''}>✅ Activo</option>
-                <option value="proximamente" ${estado==='proximamente'?'selected':''}>🕐 Próximamente</option>
-                <option value="cerrado" ${estado==='cerrado'?'selected':''}>❌ Cerrado</option>
-                <option value="en curso" ${estado==='en curso'?'selected':''}>⚔️ En Curso</option>
-                <option value="finalizado" ${estado==='finalizado'?'selected':''}>🏆 Finalizado</option>
+                <option value="activo" ${estado === 'activo' ? 'selected' : ''}>✅ Activo</option>
+                <option value="proximamente" ${estado === 'proximamente' ? 'selected' : ''}>🕐 Próximamente</option>
+                <option value="cerrado" ${estado === 'cerrado' ? 'selected' : ''}>❌ Cerrado</option>
+                <option value="en curso" ${estado === 'en curso' ? 'selected' : ''}>⚔️ En Curso</option>
+                <option value="finalizado" ${estado === 'finalizado' ? 'selected' : ''}>🏆 Finalizado</option>
             </select>
         </div>
         <div class="form-group">
             <label>Fecha Apertura</label>
-            <input type="date" class="form-control" id="editTorneoFecha" value="${escapeHtml(fechaApertura||'')}">
+            <input type="date" class="form-control" id="editTorneoFecha" value="${escapeHtml(fechaApertura || '')}">
         </div>
         <div class="form-group">
             <label>Hora Apertura</label>
-            <input type="time" class="form-control" id="editTorneoHora" value="${escapeHtml(horaApertura||'')}">
+            <input type="time" class="form-control" id="editTorneoHora" value="${escapeHtml(horaApertura || '')}">
         </div>
         <button type="button" class="btn btn-gold" style="width:100%;margin-top:8px;" onclick="confirmarEditarTorneo('${id}')">
             💾 GUARDAR CAMBIOS
@@ -1208,7 +1310,7 @@ function loadAdminTorneos() {
                   <td>
                     <div style="display:flex;gap:4px;flex-wrap:wrap;">
                       <button type="button" class="btn btn-sm btn-outline" title="Ver Detalle" onclick="openTorneoDetalle('${t.id}')">👁️ Detalle</button>
-                      <button type="button" class="btn btn-sm" style="background:rgba(255,171,0,0.15);border:1px solid var(--gold);color:var(--gold);" onclick="abrirEditarTorneo('${t.id}','${escapeHtml(t.nombre)}','${t.tipo}','${t.estado}','${t.fechaApertura||''}','${t.horaApertura||''}')">✏️ Editar</button>
+                      <button type="button" class="btn btn-sm" style="background:rgba(255,171,0,0.15);border:1px solid var(--gold);color:var(--gold);" onclick="abrirEditarTorneo('${t.id}','${escapeHtml(t.nombre)}','${t.tipo}','${t.estado}','${t.fechaApertura || ''}','${t.horaApertura || ''}')">✏️ Editar</button>
                       ${t.estado !== 'activo' && t.estado !== 'en curso' && t.estado !== 'finalizado' ? `<button type="button" class="btn btn-sm" style="background:#00e676;color:#000;font-weight:700;" onclick="cambiarEstado('${t.id}', 'activo')">✅ Activar</button>` : ''}
                       ${t.estado !== 'proximamente' && t.estado !== 'en curso' && t.estado !== 'finalizado' ? `<button type="button" class="btn btn-sm" style="background:#ffab00;color:#000;font-weight:700;" onclick="cambiarEstado('${t.id}', 'proximamente')">🕐 Próximo</button>` : ''}
                       ${t.estado === 'activo' ? `<button type="button" class="btn btn-sm" style="background:#555;color:#fff;" onclick="cambiarEstado('${t.id}', 'cerrado')">🔒 Cerrar</button>` : ''}
@@ -1327,7 +1429,7 @@ function loadAdminNoticias() {
               <div class="text-muted" style="font-size:0.8rem;">📅 ${n.fecha || ''}</div>
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0;">
-              <button type="button" class="btn btn-sm btn-outline" onclick="abrirEditarNoticia('${n.id}','${escapeHtml(n.titulo).replace(/'/g,"\\'")}','${escapeHtml(n.contenido).replace(/'/g,"\\'")}','${escapeHtml(n.imagenURL||'')}','${escapeHtml(n.videoURL||'')}')">✏️</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="abrirEditarNoticia('${n.id}','${escapeHtml(n.titulo).replace(/'/g, "\\'")}','${escapeHtml(n.contenido).replace(/'/g, "\\'")}','${escapeHtml(n.imagenURL || '')}','${escapeHtml(n.videoURL || '')}')">✏️</button>
               <button type="button" class="btn btn-sm btn-danger" onclick="eliminarNoticia('${n.id}')">🗑️</button>
             </div>
           </div>
@@ -1747,6 +1849,12 @@ function _fetchAndRenderTorneoDetalle(torneoId) {
                                 </div>
                                 <span class="text-cyan" style="font-size:0.8rem;">⚡ Actualización en tiempo real activa (15s)</span>
                             </div>
+                            ${torneo.tipo === '1v1' ? `
+                                <div style="margin-top:14px;padding:12px 16px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.25);border-radius:6px;font-size:0.85rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                    <span style="color:var(--cyan-neon);font-weight:700;">⚔️ MODALIDAD 1 VS 1:</span>
+                                    <span style="color:#c9d1d9;">En este torneo cada enfrentamiento del bracket puede tener una clase obligatoria (🔮 Mago, 🗡️ Asesino, ⚔️ Combatiente, 🏹 Tirador, 🛡️ Tanque) o ser Libre. Consulta tu tarjeta de partida en el fixture a continuación.</span>
+                                </div>
+                            ` : ''}
                         </div>
                     `;
             }
@@ -1880,8 +1988,31 @@ function _renderBracketContent(torneoId, torneo, fixture) {
                 <h3 style="color:var(--gold);font-family:'Orbitron';font-size:1rem;margin:0;">
                     🏆 FIXTURE RAMIFICADO — ENFRENTAMIENTOS
                 </h3>
-                <span class="text-muted" style="font-size:0.8rem;">💡 Haz clic en cualquier partida para ver la sala, Game IDs y contacto</span>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    ${isAdmin ? `
+                        <button type="button" class="btn btn-sm btn-outline" style="font-size:0.75rem;padding:4px 10px;border-color:var(--gold);color:var(--gold);" onclick="activarRecordatoriosTrigger()">
+                            ⏰ Activar Alertas Automáticas (15m, 10m, 5m)
+                        </button>
+                    ` : ''}
+                    <span class="text-muted" style="font-size:0.8rem;">💡 Haz clic en cualquier partida para ver la sala, Game IDs y contacto</span>
+                </div>
             </div>
+            ${torneo.tipo === '1v1' ? `
+                <div style="margin-bottom:18px;padding:12px 16px;background:rgba(255,184,0,0.06);border:1px solid rgba(255,184,0,0.3);border-radius:8px;font-size:0.85rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                    <div>
+                        <strong style="color:var(--gold);">🛡️ CLASES ASIGNADAS (1 VS 1):</strong>
+                        <span style="color:#c9d1d9;margin-left:6px;">Cada recuadro indica la clase que te tocó combatir. Haz clic en la partida para ingresar a la sala:</span>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:0.72rem;font-weight:700;">
+                        <span style="padding:2px 8px;border-radius:4px;background:rgba(0,229,255,0.15);border:1px solid rgba(0,229,255,0.4);color:var(--cyan-neon);">⚔️ Libre</span>
+                        <span style="padding:2px 8px;border-radius:4px;background:rgba(186,104,200,0.2);border:1px solid rgba(186,104,200,0.4);color:#ce93d8;">🔮 Mago</span>
+                        <span style="padding:2px 8px;border-radius:4px;background:rgba(239,83,80,0.2);border:1px solid rgba(239,83,80,0.4);color:#ef5350;">🗡️ Asesino</span>
+                        <span style="padding:2px 8px;border-radius:4px;background:rgba(255,167,38,0.2);border:1px solid rgba(255,167,38,0.4);color:#ffa726;">⚔️ Combatiente</span>
+                        <span style="padding:2px 8px;border-radius:4px;background:rgba(102,187,106,0.2);border:1px solid rgba(102,187,106,0.4);color:#66bb6a;">🏹 Tirador</span>
+                        <span style="padding:2px 8px;border-radius:4px;background:rgba(66,165,245,0.2);border:1px solid rgba(66,165,245,0.4);color:#42a5f5;">🛡️ Tanque</span>
+                    </div>
+                </div>
+            ` : ''}
             <div class="bracket-tree-container">`;
 
     roundOrder.forEach((roundName, rIdx) => {
@@ -1954,6 +2085,35 @@ function _renderMatchCard(torneoId, match, torneo) {
         ` : '';
     const horaBadge = match.horaPartido ? `<div class="bracket-hora-badge">🕒 ${escapeHtml(match.horaPartido)}</div>` : '';
 
+    const is1v1 = (torneo && torneo.tipo === '1v1');
+    const claseVal = match.modalidadClase || (is1v1 ? 'Libre' : '');
+    const cleanClase = claseVal.toLowerCase();
+
+    let claseStyle = 'background:rgba(0,229,255,0.12);border:1px solid rgba(0,229,255,0.4);color:var(--cyan-neon);';
+    let claseIcon = '⚔️';
+    if (cleanClase === 'mago') {
+        claseStyle = 'background:rgba(186,104,200,0.2);border:1px solid rgba(186,104,200,0.5);color:#ce93d8;';
+        claseIcon = '🔮';
+    } else if (cleanClase === 'asesino') {
+        claseStyle = 'background:rgba(239,83,80,0.2);border:1px solid rgba(239,83,80,0.5);color:#ef5350;';
+        claseIcon = '🗡️';
+    } else if (cleanClase === 'combatiente') {
+        claseStyle = 'background:rgba(255,167,38,0.2);border:1px solid rgba(255,167,38,0.5);color:#ffa726;';
+        claseIcon = '⚔️';
+    } else if (cleanClase === 'tirador') {
+        claseStyle = 'background:rgba(102,187,106,0.2);border:1px solid rgba(102,187,106,0.5);color:#66bb6a;';
+        claseIcon = '🏹';
+    } else if (cleanClase === 'tanque') {
+        claseStyle = 'background:rgba(66,165,245,0.2);border:1px solid rgba(66,165,245,0.5);color:#42a5f5;';
+        claseIcon = '🛡️';
+    }
+
+    const claseBadge = (is1v1 && claseVal) ? `
+        <div class="bracket-clase-badge" style="font-size:0.68rem;padding:3px 6px;border-radius:4px;${claseStyle}margin-bottom:5px;text-align:center;font-weight:800;letter-spacing:0.5px;">
+            ${claseIcon} CLASE: ${escapeHtml(claseVal.toUpperCase())}
+        </div>
+    ` : '';
+
     return `
         <div class="bracket-match-node" onclick="openMatchModal('${torneoId}', '${escapeHtml(match.ronda)}', ${match.partido})">
             <div class="bracket-match-topbar">
@@ -1963,6 +2123,7 @@ function _renderMatchCard(torneoId, match, torneo) {
                 </div>
                 ${evidenceBadge}
             </div>
+            ${claseBadge}
             ${horaBadge}
             <div class="bracket-team-row ${e1Class}">
                 <span class="team-label">${match.equipo1 === 'BYE' ? '<span class="text-muted">BYE</span>' : escapeHtml(match.equipo1)}</span>
@@ -2094,6 +2255,60 @@ function openMatchModal(torneoId, ronda, partido) {
                 </div>
                 ${horaActual ? `<div style="margin-top:6px;font-size:0.8rem;color:var(--gold);">⏰ Hora actual: <strong>${escapeHtml(horaActual)}</strong></div>` : ''}
             </div>`;
+    }
+
+    // PANEL MODALIDAD / CLASE PARA 1 VS 1
+    const is1v1Match = (torneo.tipo === '1v1');
+    if (is1v1Match) {
+        const claseActual = match.modalidadClase || 'Libre';
+        const isClaseLibre = (claseActual.toLowerCase() === 'libre' || claseActual.toLowerCase() === 'normal');
+
+        if (isAdmin && isReady) {
+            html += `
+                <div class="card mt-20" style="border:1px solid var(--cyan-neon);padding:18px;background:rgba(0,229,255,0.04);">
+                    <h4 style="color:var(--cyan-neon);font-family:'Orbitron';font-size:0.92rem;margin-bottom:8px;">
+                        ⚔️ MODALIDAD DE COMBATE 1 VS 1 (CLASE DE HÉROE)
+                    </h4>
+                    <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px;">
+                        Configura si los combatientes eligen cualquier héroe o una clase obligatoria (Mago, Asesino, Combatiente, Tirador o Tanque). Al guardar se notificará por correo.
+                    </p>
+                    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('modalClase1v1Select').value='Libre';showToast('Modalidad Normal / Libre seleccionada','info');">
+                            ⚔️ Normal / Libre
+                        </button>
+                        <button type="button" class="btn btn-sm btn-gold" onclick="sortearClase1v1()">
+                            🎲 Sortear Clase al Azar
+                        </button>
+                    </div>
+                    <div class="form-group">
+                        <label style="font-size:0.85rem;">Clase Seleccionada para este Encuentro:</label>
+                        <select class="form-control" id="modalClase1v1Select" style="color:#fff;background:rgba(10,12,18,0.8);border:1px solid var(--cyan-neon);">
+                            <option value="Libre" ${claseActual === 'Libre' ? 'selected' : ''}>⚔️ Normal / Libre (Cualquier Héroe)</option>
+                            <option value="Mago" ${claseActual === 'Mago' ? 'selected' : ''}>🔮 Mago</option>
+                            <option value="Asesino" ${claseActual === 'Asesino' ? 'selected' : ''}>🗡️ Asesino</option>
+                            <option value="Combatiente" ${claseActual === 'Combatiente' ? 'selected' : ''}>⚔️ Combatiente</option>
+                            <option value="Tirador" ${claseActual === 'Tirador' ? 'selected' : ''}>🏹 Tirador</option>
+                            <option value="Tanque" ${claseActual === 'Tanque' ? 'selected' : ''}>🛡️ Tanque</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-cyan" style="width:100%;margin-top:6px;" onclick="submitModalidadClase1v1('${torneoId}', '${escapeHtml(match.ronda)}', ${match.partido})">
+                        📨 Guardar Modalidad y Notificar por Correo
+                    </button>
+                </div>
+            `;
+        } else {
+            html += `
+                <div class="card mt-20" style="text-align:center;padding:14px;border:1px solid ${isClaseLibre ? 'var(--cyan-neon)' : 'var(--gold)'};background:rgba(0,0,0,0.35);">
+                    <span style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;font-weight:700;">Modalidad de Combate 1 vs 1:</span>
+                    <div style="margin-top:6px;font-size:1.1rem;font-weight:800;color:${isClaseLibre ? 'var(--cyan-neon)' : 'var(--gold)'};">
+                        ${isClaseLibre ? '⚔️ Normal / Elección Libre de Héroe' : '🛡️ Clase Obligatoria: ' + escapeHtml(claseActual.toUpperCase())}
+                    </div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">
+                        ${isClaseLibre ? 'Ambos combatientes pueden elegir cualquier héroe de Mobile Legends.' : 'Ambos participantes deben combatir obligatoriamente con héroes de clase ' + escapeHtml(claseActual) + '.'}
+                    </div>
+                </div>
+            `;
+        }
     }
 
     // PANEL DE ADMINISTRADOR: MARCAR RESULTADO, MARCADOR Y CAPTURA
@@ -2285,4 +2500,49 @@ function submitAsignarHora(torneoId, ronda, partido) {
         })
         .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
         .asignarHoraPartido(torneoId, ronda, partido, hora, true);
+}
+
+// ---- SORTEO Y GUARDADO DE MODALIDAD / CLASE 1v1 ----
+function sortearClase1v1() {
+    const clases = ['Mago', 'Asesino', 'Combatiente', 'Tirador', 'Tanque'];
+    const elegida = clases[Math.floor(Math.random() * clases.length)];
+    const select = document.getElementById('modalClase1v1Select');
+    if (select) {
+        select.value = elegida;
+        showToast(`🎲 ¡Sorteo realizado! Clase asignada: ${elegida}`, 'success');
+    }
+}
+
+function submitModalidadClase1v1(torneoId, ronda, partido) {
+    const select = document.getElementById('modalClase1v1Select');
+    if (!select) return;
+    const clase = select.value;
+    showToast('Guardando modalidad y notificando por correo...', 'info');
+    google.script.run
+        .withSuccessHandler(r => {
+            if (r && r.success) {
+                showToast(`¡Modalidad "${clase}" guardada y notificada por correo!`, 'success');
+                closeMatchModal();
+                _fetchAndRenderTorneoDetalle(torneoId);
+            } else {
+                showToast((r && r.message) || 'Error al guardar modalidad', 'error');
+            }
+        })
+        .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
+        .setModalidadClase1v1(torneoId, ronda, partido, clase, true);
+}
+
+// ---- ACTIVADOR DE RECORDATORIOS AUTOMÁTICOS ----
+function activarRecordatoriosTrigger() {
+    showToast('Instalando activador automático en Google Apps Script...', 'info');
+    google.script.run
+        .withSuccessHandler(r => {
+            if (r && r.success) {
+                showToast(r.message || 'Activador automático instalado exitosamente', 'success');
+            } else {
+                showToast((r && r.message) || 'Error al instalar activador', 'error');
+            }
+        })
+        .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
+        .instalarTriggerRecordatorios();
 }
