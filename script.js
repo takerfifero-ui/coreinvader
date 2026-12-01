@@ -1140,6 +1140,11 @@ function logoutAdmin() {
 
 // ---- ADMIN TABS ----
 function showAdminTab(tabId, btn) {
+    if (adminRol === 'moderador' && (tabId === 'admin-moderadores' || tabId === 'admin-config')) {
+        showToast('Solo el Administrador principal tiene acceso a esta sección', 'error');
+        return;
+    }
+
     document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.admin-nav-item').forEach(b => b.classList.remove('active'));
     const target = document.getElementById(tabId);
@@ -1155,7 +1160,8 @@ function showAdminTab(tabId, btn) {
 }
 
 function loadAdminData() {
-    loadAdminTorneos();
+    const firstTabBtn = document.querySelector('.admin-nav-item');
+    showAdminTab('admin-torneos', firstTabBtn);
 }
 
 function _applyRolUI() {
