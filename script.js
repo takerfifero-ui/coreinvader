@@ -1323,7 +1323,8 @@ function loadAdminTorneos() {
                   <td>
                     <div style="display:flex;gap:4px;flex-wrap:wrap;">
                       <button type="button" class="btn btn-sm btn-outline" title="Ver Detalle" onclick="openTorneoDetalle('${t.id}')">👁️ Detalle</button>
-                      <button type="button" class="btn btn-sm" style="background:rgba(255,171,0,0.15);border:1px solid var(--gold);color:var(--gold);" onclick="abrirEditarTorneo('${t.id}','${escapeHtml(t.nombre)}','${t.tipo}','${t.estado}','${t.fechaApertura || ''}','${t.horaApertura || ''}')">✏️ Editar</button>
+                      ${(t.estado === 'activo' || t.estado === 'en curso') ? `<button type="button" class="btn btn-sm btn-cyan" title="Enviar mensaje por correo a todos los participantes" onclick="abrirComunicadoTorneo('${t.id}','${escapeHtml(t.nombre).replace(/'/g, "\\'")}','${t.tipo}')">📢 Comunicado</button>` : ''}
+                      <button type="button" class="btn btn-sm" style="background:rgba(255,171,0,0.15);border:1px solid var(--gold);color:var(--gold);" onclick="abrirEditarTorneo('${t.id}','${escapeHtml(t.nombre).replace(/'/g, "\\'")}','${t.tipo}','${t.estado}','${t.fechaApertura || ''}','${t.horaApertura || ''}')">✏️ Editar</button>
                       ${t.estado !== 'activo' && t.estado !== 'en curso' && t.estado !== 'finalizado' ? `<button type="button" class="btn btn-sm" style="background:#00e676;color:#000;font-weight:700;" onclick="cambiarEstado('${t.id}', 'activo')">✅ Activar</button>` : ''}
                       ${t.estado !== 'proximamente' && t.estado !== 'en curso' && t.estado !== 'finalizado' ? `<button type="button" class="btn btn-sm" style="background:#ffab00;color:#000;font-weight:700;" onclick="cambiarEstado('${t.id}', 'proximamente')">🕐 Próximo</button>` : ''}
                       ${t.estado === 'activo' ? `<button type="button" class="btn btn-sm" style="background:#555;color:#fff;" onclick="cambiarEstado('${t.id}', 'cerrado')">🔒 Cerrar</button>` : ''}
@@ -1925,6 +1926,12 @@ function _loadDetalleParticipantes(torneoId, torneo) {
                         `<span class="badge badge-cyan" style="margin:3px 2px;">👤 ${escapeHtml(m.nick || m.nombre || '')} (ID: ${escapeHtml(m.gameId || '')})</span>`
                     ).join(' ');
 
+                    const suplentesHtml = (Array.isArray(r.suplentes) && r.suplentes.length > 0)
+                        ? '<div style="margin-top:4px;">' + r.suplentes.map(s =>
+                            `<span class="badge badge-gold" style="margin:3px 2px;font-size:0.75rem;">🛡️ Suplente: ${escapeHtml(s.nick || s.nombre || '')} (ID: ${escapeHtml(s.gameId || '')})</span>`
+                        ).join(' ') + '</div>'
+                        : '';
+
                     const telClean = (r.telefono || '').replace(/\D/g, '');
                     const telBadge = r.telefono ? `
                             <a href="https://wa.me/${telClean}?text=${encodeURIComponent('Hola! Te contacto desde CoreInvaders por el torneo ' + torneo.nombre)}" target="_blank" class="badge badge-gold" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;font-size:0.75rem;">
@@ -1940,19 +1947,32 @@ function _loadDetalleParticipantes(torneoId, torneo) {
                                 ${telBadge}
                             </div>
                             <div style="margin-top:6px;">${miembros}</div>
+                            ${suplentesHtml}
                         </div>`;
                 });
                 html += '</div>';
             }
 
-            // Admin: sorteo button
-            if (isAdmin && (torneo.estado === 'cerrado' || torneo.estado === 'activo') && registros.length >= 2) {
-                html += `
-                    <div style="margin-top:20px;text-align:center;">
-                        <button type="button" class="btn btn-gold" onclick="realizarSorteo('${torneoId}')">
-                            🎲 CERRAR INSCRIPCIONES Y REALIZAR SORTEO DE ENCUENTROS
-                        </button>
-                    </div>`;
+            // Admin / Moderador: botones de comunicado y sorteo
+            if (isAdmin) {
+                const showComunicado = ((torneo.estado === 'activo' || torneo.estado === 'en curso') && registros.length >= 1);
+                const showSorteo = ((torneo.estado === 'cerrado' || torneo.estado === 'activo') && registros.length >= 2);
+                if (showComunicado || showSorteo) {
+                    html += `<div style="margin-top:20px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">`;
+                    if (showComunicado) {
+                        html += `
+                            <button type="button" class="btn btn-cyan" onclick="abrirComunicadoTorneo('${torneoId}','${escapeHtml(torneo.nombre).replace(/'/g, "\\'")}','${torneo.tipo}')">
+                                📢 ENVIAR COMUNICADO POR CORREO (${registros.length})
+                            </button>`;
+                    }
+                    if (showSorteo) {
+                        html += `
+                            <button type="button" class="btn btn-gold" onclick="realizarSorteo('${torneoId}')">
+                                🎲 CERRAR INSCRIPCIONES Y REALIZAR SORTEO DE ENCUENTROS
+                            </button>`;
+                    }
+                    html += `</div>`;
+                }
             }
 
             html += '</div>';
@@ -2558,4 +2578,109 @@ function activarRecordatoriosTrigger() {
         })
         .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
         .instalarTriggerRecordatorios();
+}
+
+// ---- COMUNICADO GENERAL POR CORREO A PARTICIPANTES Y SUPLENTES ----
+function abrirComunicadoTorneo(torneoId, nombre, tipo) {
+    const content = document.getElementById('editModalContent');
+    if (!content) return;
+
+    const rolTexto = (adminRol === 'moderador') ? 'Moderador' : 'Administrador';
+    const autorNombre = (adminInfo && adminInfo.nombre) ? adminInfo.nombre : rolTexto;
+
+    content.innerHTML = `
+        <h2 style="font-family:'Orbitron';color:var(--cyan-neon);font-size:1rem;margin-bottom:8px;">
+            📢 ENVIAR COMUNICADO A PARTICIPANTES
+        </h2>
+        <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:14px;">
+            Torneo: <strong style="color:var(--gold);">${escapeHtml(nombre)}</strong>
+            <span class="badge badge-cyan" style="margin-left:6px;">${escapeHtml(tipo || '')}</span>
+            <br><span style="font-size:0.78rem;color:var(--text-muted);">Se enviará por correo a todos los participantes titulares y suplentes registrados (puedes enviar las veces que necesites).</span>
+        </p>
+
+        <div class="form-group">
+            <label>Asunto del Correo (opcional)</label>
+            <input type="text" class="form-control" id="comunicadoAsunto" placeholder="Ej: Aviso importante sobre inicio de partidas">
+        </div>
+
+        <div class="form-group">
+            <label>Mensaje para los Participantes</label>
+            <textarea class="form-control" id="comunicadoMensaje" rows="5" placeholder="Escribe aquí el comunicado oficial para todos los jugadores y suplentes..."></textarea>
+        </div>
+
+        <div style="padding:10px 12px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.25);border-radius:6px;font-size:0.8rem;color:var(--text-secondary);margin-bottom:14px;">
+            ✍️ <strong>Firma automática al final del correo:</strong><br>
+            <span style="color:var(--cyan-neon);font-weight:700;">${escapeHtml(rolTexto)} ${escapeHtml(autorNombre)} de Core Invader Team</span>
+        </div>
+
+        <div id="comunicadoStatusBox" style="display:none;margin-bottom:12px;padding:8px 12px;border-radius:6px;font-size:0.85rem;"></div>
+
+        <button type="button" class="btn btn-gold" id="btnEnviarComunicado" style="width:100%;" onclick="enviarComunicadoTorneoSubmit('${torneoId}')">
+            📨 ENVIAR COMUNICADO POR CORREO
+        </button>
+    `;
+
+    openEditModal();
+}
+
+function enviarComunicadoTorneoSubmit(torneoId) {
+    const asuntoEl = document.getElementById('comunicadoAsunto');
+    const msgEl = document.getElementById('comunicadoMensaje');
+    const btn = document.getElementById('btnEnviarComunicado');
+    const statusBox = document.getElementById('comunicadoStatusBox');
+
+    const asunto = asuntoEl ? asuntoEl.value.trim() : '';
+    const mensaje = msgEl ? msgEl.value.trim() : '';
+
+    if (!mensaje) {
+        showToast('Escribe el mensaje que deseas enviar', 'error');
+        return;
+    }
+
+    const rolEnviar = (adminRol === 'moderador') ? 'moderador' : 'admin';
+    const autorNombre = (adminInfo && adminInfo.nombre) ? adminInfo.nombre : (rolEnviar === 'moderador' ? 'Moderador' : 'Administrador');
+
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Enviando correos...';
+    }
+    showToast('Enviando comunicado a participantes y suplentes...', 'info');
+
+    google.script.run
+        .withSuccessHandler(r => {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '📨 ENVIAR COMUNICADO POR CORREO';
+            }
+            if (r && r.success) {
+                showToast(`¡Comunicado enviado a ${r.enviados} correo(s)!`, 'success');
+                if (asuntoEl) asuntoEl.value = '';
+                if (msgEl) msgEl.value = '';
+                if (statusBox) {
+                    statusBox.style.display = 'block';
+                    statusBox.style.background = 'rgba(0, 230, 118, 0.12)';
+                    statusBox.style.border = '1px solid #00e676';
+                    statusBox.style.color = '#00e676';
+                    statusBox.textContent = `✅ Último comunicado enviado con éxito a ${r.enviados} correo(s) (participantes y suplentes). Puedes enviar otro si lo deseas.`;
+                }
+            } else {
+                const errMsg = (r && r.message) || 'No se pudo enviar el comunicado';
+                showToast(errMsg, 'error');
+                if (statusBox) {
+                    statusBox.style.display = 'block';
+                    statusBox.style.background = 'rgba(255, 82, 82, 0.12)';
+                    statusBox.style.border = '1px solid #ff5252';
+                    statusBox.style.color = '#ff5252';
+                    statusBox.textContent = '❌ ' + errMsg;
+                }
+            }
+        })
+        .withFailureHandler(e => {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '📨 ENVIAR COMUNICADO POR CORREO';
+            }
+            showToast('Error: ' + e.message, 'error');
+        })
+        .enviarComunicadoTorneo(torneoId, asunto, mensaje, autorNombre, rolEnviar);
 }
