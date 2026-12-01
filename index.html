@@ -98,6 +98,14 @@
         </div>
     </div>
 
+    <!-- ============ COMUNICADO MODAL (Correos a Participantes) ============ -->
+    <div class="modal-overlay" id="comunicadoModal">
+        <div class="modal">
+            <button type="button" class="modal-close" onclick="closeComunicadoModal()">✕</button>
+            <div id="comunicadoModalContent"></div>
+        </div>
+    </div>
+
     <!-- ============ SECTION: INICIO ============ -->
     <section id="sec-inicio">
         <div class="hero">
@@ -351,6 +359,40 @@
                     <h3 style="color:var(--cyan-neon);font-family:'Orbitron';font-size:0.9rem;margin-bottom:15px;">
                         TORNEOS REGISTRADOS EN BASE DE DATOS</h3>
                     <div id="adminTorneosList"></div>
+
+                    <!-- PANEL DIRECTO: ENVIAR COMUNICADO POR CORREO A PARTICIPANTES -->
+                    <div class="card mt-20" id="comunicadoPanelCard" style="border-left:4px solid var(--cyan-neon);">
+                        <h3 style="color:var(--cyan-neon);font-family:'Orbitron';font-size:0.95rem;margin-bottom:8px;">
+                            📢 ENVIAR COMUNICADO POR CORREO A PARTICIPANTES
+                        </h3>
+                        <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:15px;">
+                            Selecciona el torneo activo y escribe un mensaje. Llegará por correo electrónico a todos los participantes (1v1, 3v3, 5v5) y sus suplentes registrados.
+                        </p>
+                        <div class="form-group">
+                            <label>Seleccionar Torneo Activo</label>
+                            <select class="form-control" id="comunicadoTorneoSelect">
+                                <option value="">Cargando torneos...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Asunto del Correo (opcional)</label>
+                            <input type="text" class="form-control" id="comunicadoInlineAsunto"
+                                placeholder="Ej: Aviso importante sobre inicio de partidas">
+                        </div>
+                        <div class="form-group">
+                            <label>Mensaje para los Participantes y Suplentes</label>
+                            <textarea class="form-control" id="comunicadoInlineMensaje" rows="4"
+                                placeholder="Escribe aquí el comunicado oficial..."></textarea>
+                        </div>
+                        <div style="padding:10px 12px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.25);border-radius:6px;font-size:0.8rem;color:var(--text-secondary);margin-bottom:14px;">
+                            ✍️ <strong>Firma automática al final del correo:</strong>
+                            <span id="comunicadoInlineFirma" style="color:var(--cyan-neon);font-weight:700;margin-left:4px;">Staff de Core Invader Team</span>
+                        </div>
+                        <div id="comunicadoInlineStatusBox" style="display:none;margin-bottom:12px;padding:8px 12px;border-radius:6px;font-size:0.85rem;"></div>
+                        <button type="button" class="btn btn-gold" id="btnEnviarComunicadoInline" onclick="enviarComunicadoInline()">
+                            📨 ENVIAR COMUNICADO A TODOS
+                        </button>
+                    </div>
                 </div>
 
                 <!-- TAB: NOTICIAS -->
