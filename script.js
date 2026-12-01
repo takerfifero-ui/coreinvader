@@ -1168,9 +1168,13 @@ function _applyRolUI() {
     // Badge de usuario
     const badge = document.getElementById('adminUserBadge');
     if (badge && adminInfo) {
-        const rolLabel = adminRol === 'moderador' ? 'Moderador' : 'Admin';
+        const rolLabel = adminRol === 'moderador' ? 'Moderador' : 'Administrador';
         const rolClass = adminRol === 'moderador' ? 'badge-role-mod' : 'badge-role-admin';
         badge.innerHTML = `<span style="font-size:1.2rem;">👤</span><span style="color:var(--text-primary);font-weight:700;">${escapeHtml(adminInfo.nombre)}</span><span class="badge-role ${rolClass}">${rolLabel}</span>`;
+        const firmaEl = document.getElementById('comunicadoInlineFirma');
+        if (firmaEl) {
+            firmaEl.textContent = `${rolLabel} ${adminInfo.nombre} de Core Invader Team`;
+        }
     }
     // Ocultar items solo-admin para moderadores
     document.querySelectorAll('.admin-nav-item[data-role="admin-only"]').forEach(el => {
@@ -1298,6 +1302,17 @@ function loadAdminTorneos() {
     google.script.run
         .withSuccessHandler(torneos => {
             const container = document.getElementById('adminTorneosList');
+            const selectCom = document.getElementById('comunicadoTorneoSelect');
+            if (selectCom) {
+                const activos = (torneos || []).filter(t => t.estado === 'activo' || t.estado === 'en curso');
+                if (activos.length === 0) {
+                    selectCom.innerHTML = '<option value="">No hay torneos activos o en curso actualmente</option>';
+                } else {
+                    selectCom.innerHTML = activos.map(t =>
+                        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.nombre)} (${escapeHtml(t.tipo)} - ${escapeHtml(t.estado)})</option>`
+                    ).join('');
+                }
+            }
             if (!container) return;
             if (!torneos || torneos.length === 0) {
                 container.innerHTML = '<p class="text-muted">No hay torneos registrados en la base de datos.</p>';
@@ -2581,8 +2596,18 @@ function activarRecordatoriosTrigger() {
 }
 
 // ---- COMUNICADO GENERAL POR CORREO A PARTICIPANTES Y SUPLENTES ----
+function openComunicadoModal() {
+    const m = document.getElementById('comunicadoModal');
+    if (m) m.classList.add('active');
+}
+
+function closeComunicadoModal() {
+    const m = document.getElementById('comunicadoModal');
+    if (m) m.classList.remove('active');
+}
+
 function abrirComunicadoTorneo(torneoId, nombre, tipo) {
-    const content = document.getElementById('editModalContent');
+    const content = document.getElementById('comunicadoModalContent') || document.getElementById('editModalContent');
     if (!content) return;
 
     const rolTexto = (adminRol === 'moderador') ? 'Moderador' : 'Administrador';
@@ -2620,14 +2645,43 @@ function abrirComunicadoTorneo(torneoId, nombre, tipo) {
         </button>
     `;
 
-    openEditModal();
+    if (document.getElementById('comunicadoModal')) openComunicadoModal();
+    else openEditModal();
 }
 
 function enviarComunicadoTorneoSubmit(torneoId) {
-    const asuntoEl = document.getElementById('comunicadoAsunto');
-    const msgEl = document.getElementById('comunicadoMensaje');
-    const btn = document.getElementById('btnEnviarComunicado');
-    const statusBox = document.getElementById('comunicadoStatusBox');
+    _ejecutarEnvioComunicado(
+        torneoId,
+        'comunicadoAsunto',
+        'comunicadoMensaje',
+        'btnEnviarComunicado',
+        'comunicadoStatusBox',
+        '📨 ENVIAR COMUNICADO POR CORREO'
+    );
+}
+
+function enviarComunicadoInline() {
+    const selectEl = document.getElementById('comunicadoTorneoSelect');
+    const torneoId = selectEl ? selectEl.value : '';
+    if (!torneoId) {
+        showToast('Selecciona un torneo activo para enviar el comunicado', 'error');
+        return;
+    }
+    _ejecutarEnvioComunicado(
+        torneoId,
+        'comunicadoInlineAsunto',
+        'comunicadoInlineMensaje',
+        'btnEnviarComunicadoInline',
+        'comunicadoInlineStatusBox',
+        '📨 ENVIAR COMUNICADO A TODOS'
+    );
+}
+
+function _ejecutarEnvioComunicado(torneoId, asuntoId, msgId, btnId, statusId, btnDefaultText) {
+    const asuntoEl = document.getElementById(asuntoId);
+    const msgEl = document.getElementById(msgId);
+    const btn = document.getElementById(btnId);
+    const statusBox = document.getElementById(statusId);
 
     const asunto = asuntoEl ? asuntoEl.value.trim() : '';
     const mensaje = msgEl ? msgEl.value.trim() : '';
@@ -2650,7 +2704,7 @@ function enviarComunicadoTorneoSubmit(torneoId) {
         .withSuccessHandler(r => {
             if (btn) {
                 btn.disabled = false;
-                btn.textContent = '📨 ENVIAR COMUNICADO POR CORREO';
+                btn.textContent = btnDefaultText;
             }
             if (r && r.success) {
                 showToast(`¡Comunicado enviado a ${r.enviados} correo(s)!`, 'success');
@@ -2678,7 +2732,7 @@ function enviarComunicadoTorneoSubmit(torneoId) {
         .withFailureHandler(e => {
             if (btn) {
                 btn.disabled = false;
-                btn.textContent = '📨 ENVIAR COMUNICADO POR CORREO';
+                btn.textContent = btnDefaultText;
             }
             showToast('Error: ' + e.message, 'error');
         })
