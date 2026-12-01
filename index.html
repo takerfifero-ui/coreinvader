@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CoreInvaders — Mobile Legends</title>
-    <link rel="stylesheet" href="styles.css?v=2">
+    <title>CoreInvaders — Mobile Legends Bang Bang</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
@@ -20,10 +20,10 @@
     <nav class="navbar" id="navbar">
         <div class="nav-container">
             <button type="button" class="nav-logo" onclick="showSection('inicio')">
-                <img id="navLogoImg" src="https://i.postimg.cc/VLtZNqqM/Emblema-BMF-Core-Invader-electrico.png" alt="CoreInvaders">
+                <img src="https://i.postimg.cc/B6RJZjvp/coreinvaders.jpg" alt="CoreInvaders" id="navLogoImg">
                 <div>
-                    <span class="nav-logo-text" id="navLogoText">COREINVADER</span>
-                    <span class="nav-logo-sub" id="navLogoSub">Mobile Legends</span>
+                    <span class="nav-logo-text">COREINVADERS</span>
+                    <span class="nav-logo-sub">Mobile Legends</span>
                 </div>
             </button>
 
@@ -59,27 +59,18 @@
     <div class="modal-overlay" id="loginModal">
         <div class="modal">
             <button type="button" class="modal-close" onclick="closeLoginModal()">✕</button>
-            <h2>🔐 PANEL ADMIN / MODERADOR</h2>
+            <h2>🔐 PANEL ADMIN</h2>
             <div class="form-group">
                 <label>Usuario</label>
-                <input type="text" class="form-control" id="adminUser" placeholder="admin o moderador">
+                <input type="text" class="form-control" id="adminUser" placeholder="admin">
             </div>
             <div class="form-group">
                 <label>Contraseña</label>
-                <input type="password" class="form-control" id="adminPass" placeholder="••••••••"
-                    onkeypress="if(event.key==='Enter')loginAdmin()">
+                <input type="password" class="form-control" id="adminPass" placeholder="••••••••">
             </div>
             <button type="button" class="btn btn-gold" style="width:100%;margin-top:10px;" onclick="loginAdmin()">
                 ⚡ INGRESAR
             </button>
-        </div>
-    </div>
-
-    <!-- ============ EDIT MODAL (TORNEOS / NOTICIAS) ============ -->
-    <div class="modal-overlay" id="editModal" onclick="if(event.target===this) closeEditModal()">
-        <div class="modal" style="max-width:560px;">
-            <button type="button" class="modal-close" onclick="closeEditModal()">✕</button>
-            <div id="editModalContent"></div>
         </div>
     </div>
 
@@ -99,6 +90,14 @@
         </div>
     </div>
 
+    <!-- ============ EDIT MODAL (Torneos / Noticias) ============ -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <button type="button" class="modal-close" onclick="closeEditModal()">✕</button>
+            <div id="editModalContent"></div>
+        </div>
+    </div>
+
     <!-- ============ SECTION: INICIO ============ -->
     <section id="sec-inicio">
         <div class="hero">
@@ -106,10 +105,9 @@
                 <img src="https://i.postimg.cc/B6RJZjvp/coreinvaders.jpg" alt="CoreInvaders Banner" id="heroBannerImg">
             </div>
             <div class="hero-overlay"></div>
-            <div class="hero-cyber-grid"></div>
             <div class="hero-content">
                 <div class="hero-emblem-wrap">
-                    <img id="heroEmblemImg" src="https://i.postimg.cc/9QRV9PhQ/Emblema-futurista-Core-Invader.png" alt="CoreInvaders Emblem" class="hero-emblem">
+                    <img src="https://i.postimg.cc/2SnyxLqp/LOGO-CORE-INVADER-SIN-FONDO.png" alt="CoreInvaders Logo" class="hero-emblem" id="heroEmblemImg">
                 </div>
                 <h1 class="hero-title" id="heroTitle">COREINVADERS</h1>
                 <p class="hero-subtitle" id="heroSubtitle">⚔️ Mobile Legends Bang Bang ⚔️</p>
@@ -157,22 +155,22 @@
         </div>
 
         <div class="about-grid">
-            <div class="card about-card reveal">
+            <div class="card about-card">
                 <span class="icon">🏆</span>
                 <h3>Torneos</h3>
                 <p>Organizamos torneos competitivos 1v1, 3v3 y 5v5 con premios para los mejores jugadores.</p>
             </div>
-            <div class="card about-card reveal">
+            <div class="card about-card">
                 <span class="icon">👥</span>
                 <h3>Comunidad</h3>
                 <p>Más que un clan, somos una familia de gamers que comparte la pasión por Mobile Legends.</p>
             </div>
-            <div class="card about-card reveal">
+            <div class="card about-card">
                 <span class="icon">📈</span>
                 <h3>Crecimiento</h3>
                 <p>Ayudamos a cada miembro a mejorar sus habilidades con prácticas y estrategias de equipo.</p>
             </div>
-            <div class="card about-card reveal">
+            <div class="card about-card">
                 <span class="icon">🎮</span>
                 <h3>Diversión</h3>
                 <p>Lo más importante es disfrutar cada partida. ¡La diversión está en el centro de todo!</p>
@@ -215,12 +213,12 @@
                     <label>Rol Principal</label>
                     <select class="form-control" id="clanRol">
                         <option value="">Selecciona tu rol...</option>
-                        <option value="Tank">🛡️ Tanque</option>
-                        <option value="Fighter">⚔️ Combatiente</option>
-                        <option value="Assassin">🗡️ Asesino</option>
-                        <option value="Mage">🔮 Mago</option>
-                        <option value="Marksman">🏹 Tirador</option>
-                        <option value="Support">💚 Soporte</option>
+                        <option value="Tank">🛡️ Tank</option>
+                        <option value="Fighter">⚔️ Fighter</option>
+                        <option value="Assassin">🗡️ Assassin</option>
+                        <option value="Mage">🔮 Mage</option>
+                        <option value="Marksman">🏹 Marksman</option>
+                        <option value="Support">💚 Support</option>
                     </select>
                 </div>
                 <button type="button" class="btn btn-primary" style="width:100%;" onclick="registrarClan()">
@@ -288,20 +286,20 @@
         <div class="admin-container">
             <!-- Sidebar -->
             <div class="admin-sidebar">
+                <div class="admin-user-badge" id="adminUserBadge"></div>
                 <h3>⚙️ MENÚ</h3>
-                <div id="adminUserBadge" class="admin-user-badge"></div>
                 <button type="button" class="admin-nav-item active" onclick="showAdminTab('admin-torneos', this)">🎮
                     Torneos</button>
                 <button type="button" class="admin-nav-item" onclick="showAdminTab('admin-noticias', this)">📰
                     Noticias</button>
-                <button type="button" class="admin-nav-item" data-role="admin-only" onclick="showAdminTab('admin-banners', this)">🖼️
+                <button type="button" class="admin-nav-item" onclick="showAdminTab('admin-banners', this)">🖼️
                     Banners</button>
-                <button type="button" class="admin-nav-item" data-role="admin-only" onclick="showAdminTab('admin-clan', this)">⚔️ Solicitudes
+                <button type="button" class="admin-nav-item" onclick="showAdminTab('admin-clan', this)">⚔️ Solicitudes
                     Clan</button>
-                <button type="button" class="admin-nav-item" data-role="admin-only" onclick="showAdminTab('admin-moderadores', this)">👥
-                    Moderadores</button>
-                <button type="button" class="admin-nav-item" data-role="admin-only" onclick="showAdminTab('admin-config', this)">⚙️
-                    Configuración</button>
+                <button type="button" class="admin-nav-item" data-role="admin-only"
+                    onclick="showAdminTab('admin-moderadores', this)">🛡️ Moderadores</button>
+                <button type="button" class="admin-nav-item" data-role="admin-only"
+                    onclick="showAdminTab('admin-config', this)">⚙️ Configuración</button>
                 <button type="button" class="admin-nav-item" style="color:var(--red-neon);" onclick="logoutAdmin()">🚪
                     Cerrar Sesión</button>
             </div>
@@ -416,20 +414,19 @@
                     <div id="adminClanList"></div>
                 </div>
 
-                <!-- TAB: MODERADORES -->
+                <!-- TAB: MODERADORES (Solo Admin) -->
                 <div class="admin-tab" id="admin-moderadores">
-                    <h2>👥 Gestión de Moderadores y Usuarios</h2>
+                    <h2>🛡️ Gestión de Moderadores</h2>
                     <div class="card mb-20">
                         <h3 style="color:var(--gold);font-family:'Orbitron';font-size:0.9rem;margin-bottom:15px;">
-                            CREAR NUEVO USUARIO (MODERADOR / ADMIN)
-                        </h3>
+                            CREAR USUARIO ADMINISTRADOR / MODERADOR</h3>
                         <div class="form-group">
-                            <label>Usuario / Correo de Acceso</label>
-                            <input type="text" class="form-control" id="modEmail" placeholder="Ej: mod_carlos">
+                            <label>Usuario o Correo Electrónico</label>
+                            <input type="text" class="form-control" id="modEmail" placeholder="ej: mod1 o mod1@gmail.com">
                         </div>
                         <div class="form-group">
-                            <label>Nombre para Mostrar</label>
-                            <input type="text" class="form-control" id="modNombre" placeholder="Ej: Carlos (Moderador)">
+                            <label>Nombre</label>
+                            <input type="text" class="form-control" id="modNombre" placeholder="Nombre visible">
                         </div>
                         <div class="form-group">
                             <label>Contraseña</label>
@@ -438,24 +435,23 @@
                         <div class="form-group">
                             <label>Rol y Permisos</label>
                             <select class="form-control" id="modRol">
-                                <option value="moderador">🛡️ Moderador (Crear/Actualizar Torneos, Horarios, Resultados y Noticias)</option>
+                                <option value="moderador">🛡️ Moderador (Torneos, Noticias, Banners y Clan)</option>
                                 <option value="admin">👑 Administrador (Acceso Total)</option>
                             </select>
                         </div>
-                        <button type="button" class="btn btn-gold" onclick="crearUsuarioModerador()">
-                            ➕ CREAR USUARIO
-                        </button>
+                        <button type="button" class="btn btn-gold" onclick="crearUsuarioModerador()">➕ CREAR USUARIO</button>
                     </div>
 
                     <h3 style="color:var(--cyan-neon);font-family:'Orbitron';font-size:0.9rem;margin-bottom:15px;">
-                        USUARIOS REGISTRADOS
-                    </h3>
-                    <div id="adminModeradoresList"></div>
+                        USUARIOS REGISTRADOS</h3>
+                    <div class="card" style="overflow-x:auto;">
+                        <div id="adminModeradoresList"></div>
+                    </div>
                 </div>
 
-                <!-- TAB: CONFIGURACIÓN -->
+                <!-- TAB: CONFIGURACIÓN (Solo Admin) -->
                 <div class="admin-tab" id="admin-config">
-                    <h2>⚙️ Configuración General del Sitio</h2>
+                    <h2>⚙️ Configuración General</h2>
                     <div class="card">
                         <div class="form-group">
                             <label>Nombre del Sitio</label>
@@ -466,12 +462,12 @@
                             <input type="text" class="form-control" id="configSiteSubtitle" placeholder="⚔️ Mobile Legends Bang Bang ⚔️">
                         </div>
                         <div class="form-group">
-                            <label>Eslogan / Tagline del Hero</label>
-                            <input type="text" class="form-control" id="configHeroTagline" placeholder="「 Únete a la batalla. Domina el campo. Conquista la gloria. 」">
+                            <label>Frase / Tagline del Hero</label>
+                            <input type="text" class="form-control" id="configHeroTagline" placeholder="「 Únete a la batalla... 」">
                         </div>
                         <div class="form-group">
                             <label>URL del Logo / Emblema</label>
-                            <input type="text" class="form-control" id="configLogoURL" placeholder="https://i.postimg.cc/9QRV9PhQ/Emblema-futurista-Core-Invader.png">
+                            <input type="text" class="form-control" id="configLogoURL" placeholder="https://...">
                         </div>
                         <div class="form-group">
                             <label>URL del Banner Principal</label>
@@ -485,7 +481,7 @@
                             <label>Texto del Footer</label>
                             <input type="text" class="form-control" id="configFooterText" placeholder="⚔️ Mobile Legends Bang Bang — Comunidad Gamer ⚔️">
                         </div>
-                        <button type="button" class="btn btn-gold" onclick="guardarConfig()">💾 GUARDAR TODOS LOS CAMBIOS</button>
+                        <button type="button" class="btn btn-gold" onclick="guardarConfig()">💾 GUARDAR CAMBIOS</button>
                     </div>
                 </div>
 
@@ -505,7 +501,7 @@
         </div>
     </footer>
 
-    <script src="script.js?v=3"></script>
+    <script src="script.js"></script>
 </body>
 
 </html>
