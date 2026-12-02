@@ -531,47 +531,74 @@ function renderExtraBanners(banners) {
 
 // ---- REGISTRO AL CLAN ----
 function registrarClan() {
-    const nombre = document.getElementById('clanNombre').value.trim();
-    const nick = document.getElementById('clanNick').value.trim();
-    const gameId = document.getElementById('clanGameId').value.trim();
-    const celular = document.getElementById('clanCelular').value.trim();
-    const email = document.getElementById('clanEmail').value.trim();
-    const checkedRoles = Array.from(document.querySelectorAll('input[name="clanRolCheck"]:checked')).map(cb => cb.value);
-    const rol = checkedRoles.join(', ');
+    try {
+        const nombreEl = document.getElementById('clanNombre');
+        const nickEl = document.getElementById('clanNick');
+        const gameIdEl = document.getElementById('clanGameId');
+        const celularEl = document.getElementById('clanCelular');
+        const emailEl = document.getElementById('clanEmail');
 
-    if (!nombre || !nick || !gameId || !celular || !email || checkedRoles.length === 0) {
-        showToast('Por favor completa todos los campos y selecciona al menos 1 rol', 'error');
-        return;
-    }
+        const nombre = nombreEl ? nombreEl.value.trim() : '';
+        const nick = nickEl ? nickEl.value.trim() : '';
+        const gameId = gameIdEl ? gameIdEl.value.trim() : '';
+        const celular = celularEl ? celularEl.value.trim() : '';
+        const email = emailEl ? emailEl.value.trim() : '';
+        const checkedRoles = Array.from(document.querySelectorAll('input[name="clanRolCheck"]:checked')).map(cb => cb.value);
+        const rol = checkedRoles.join(', ');
 
-    if (!isValidEmailAddress(email)) {
-        showToast('Ingresa un correo electrónico válido (debe contener @ y dominio, ej: usuario@gmail.com)', 'error');
-        return;
-    }
+        if (!nombre || !nick || !gameId || !celular || !email || checkedRoles.length === 0) {
+            showToast('Por favor completa todos los campos y selecciona al menos 1 rol', 'error');
+            return;
+        }
 
-    const msgBox = document.getElementById('clanRegSuccessMsg');
-    if (msgBox) msgBox.style.display = 'none';
+        if (!isValidEmailAddress(email)) {
+            showToast('Ingresa un correo electrónico válido (debe contener @ y dominio, ej: usuario@gmail.com)', 'error');
+            return;
+        }
 
-    google.script.run
-        .withSuccessHandler(r => {
-            if (r && r.success) {
-                showToast('¡Solicitud enviada con éxito! Revisa tu correo en las próximas horas ✉️', 'success');
-                if (msgBox) {
-                    msgBox.innerHTML = `✅ <strong>¡Solicitud enviada con éxito!</strong><br>En las próximas horas recibirás una respuesta en tu correo (<strong>${escapeHtml(email)}</strong>). Recuerda revisar tu <strong>buzón principal, no deseados y spam</strong>.`;
-                    msgBox.style.display = 'block';
+        const msgBox = document.getElementById('clanRegSuccessMsg');
+        if (msgBox) msgBox.style.display = 'none';
+
+        const submitBtn = document.querySelector('#sec-clan button[onclick="registrarClan()"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ ENVIANDO SOLICITUD...';
+        }
+        showToast('Enviando solicitud al clan...', 'info');
+
+        google.script.run
+            .withSuccessHandler(r => {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '⚔️ ENVIAR SOLICITUD';
                 }
-                document.getElementById('clanNombre').value = '';
-                document.getElementById('clanNick').value = '';
-                document.getElementById('clanGameId').value = '';
-                document.getElementById('clanCelular').value = '';
-                document.getElementById('clanEmail').value = '';
-                document.querySelectorAll('input[name="clanRolCheck"]').forEach(cb => { cb.checked = false; });
-            } else {
-                showToast((r && r.message) || 'Error al enviar la solicitud', 'error');
-            }
-        })
-        .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
-        .registrarClan(nombre, nick, gameId, rol, celular, email);
+                if (r && r.success) {
+                    showToast('¡Solicitud enviada con éxito! Revisa tu correo en las próximas horas ✉️', 'success');
+                    if (msgBox) {
+                        msgBox.innerHTML = `✅ <strong>¡Solicitud enviada con éxito!</strong><br>En las próximas horas recibirás una respuesta en tu correo (<strong>${escapeHtml(email)}</strong>). Recuerda revisar tu <strong>buzón principal, no deseados y spam</strong>.`;
+                        msgBox.style.display = 'block';
+                    }
+                    if (nombreEl) nombreEl.value = '';
+                    if (nickEl) nickEl.value = '';
+                    if (gameIdEl) gameIdEl.value = '';
+                    if (celularEl) celularEl.value = '';
+                    if (emailEl) emailEl.value = '';
+                    document.querySelectorAll('input[name="clanRolCheck"]').forEach(cb => { cb.checked = false; });
+                } else {
+                    showToast((r && r.message) || 'Error al enviar la solicitud', 'error');
+                }
+            })
+            .withFailureHandler(e => {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '⚔️ ENVIAR SOLICITUD';
+                }
+                showToast('Error: ' + (e && e.message ? e.message : e), 'error');
+            })
+            .registrarClan(nombre, nick, gameId, rol, celular, email);
+    } catch (err) {
+        showToast('Error en el formulario: ' + err.message, 'error');
+    }
 }
 
 // ---- HISTORIAL DE TORNEOS ----
