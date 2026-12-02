@@ -20,7 +20,8 @@
     <nav class="navbar" id="navbar">
         <div class="nav-container">
             <button type="button" class="nav-logo" onclick="showSection('inicio')">
-                <img src="https://raw.githubusercontent.com/takerfifero-ui/coreinvader/refs/heads/main/BANNER%20COREINVADER.png" alt="CoreInvaders" id="navLogoImg">
+                <img src="https://raw.githubusercontent.com/takerfifero-ui/coreinvader/refs/heads/main/BANNER%20COREINVADER.png"
+                    alt="CoreInvaders" id="navLogoImg">
                 <div>
                     <span class="nav-logo-text">COREINVADERS</span>
                     <span class="nav-logo-sub">Mobile Legends</span>
@@ -106,20 +107,31 @@
         </div>
     </div>
 
+    <!-- ============ EMAIL PIN VERIFICATION MODAL ============ -->
+    <div class="modal-overlay" id="emailPinModal">
+        <div class="modal">
+            <button type="button" class="modal-close" onclick="closeEmailPinModal()">✕</button>
+            <div id="emailPinModalContent"></div>
+        </div>
+    </div>
+
     <!-- ============ SECTION: INICIO ============ -->
     <section id="sec-inicio">
         <div class="hero">
             <div class="hero-bg">
-                <img src="https://raw.githubusercontent.com/takerfifero-ui/coreinvader/refs/heads/main/BANNER%20COREINVADER.png" alt="CoreInvaders Banner" id="heroBannerImg">
+                <img src="https://raw.githubusercontent.com/takerfifero-ui/coreinvader/refs/heads/main/BANNER%20COREINVADER.png"
+                    alt="CoreInvaders Banner" id="heroBannerImg">
             </div>
             <div class="hero-overlay"></div>
             <div class="hero-content">
                 <div class="hero-emblem-wrap">
-                    <img src="https://raw.githubusercontent.com/takerfifero-ui/coreinvader/refs/heads/main/Emblema%20c%C3%B3smico%20del%20invasor%20p%C3%BArpura%20circular.png" alt="CoreInvaders Logo" class="hero-emblem" id="heroEmblemImg">
+                    <img src="https://raw.githubusercontent.com/takerfifero-ui/coreinvader/refs/heads/main/Emblema%20c%C3%B3smico%20del%20invasor%20p%C3%BArpura%20circular.png"
+                        alt="CoreInvaders Logo" class="hero-emblem" id="heroEmblemImg">
                 </div>
                 <h1 class="hero-title" id="heroTitle">COREINVADERS</h1>
                 <p class="hero-subtitle" id="heroSubtitle">⚔️ Mobile Legends Bang Bang ⚔️</p>
-                <p class="hero-tagline" id="heroTagline">「 Únete a la batalla. Domina el campo. Conquista la gloria. 」</p>
+                <p class="hero-tagline" id="heroTagline">「 Únete a la batalla. Domina el campo. Conquista la gloria. 」
+                </p>
                 <div class="hero-cta">
                     <button type="button" class="btn btn-primary" onclick="showSection('clan')">⚔️ Únete al
                         Clan</button>
@@ -366,7 +378,8 @@
                             📢 ENVIAR COMUNICADO POR CORREO A PARTICIPANTES
                         </h3>
                         <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:15px;">
-                            Selecciona el torneo activo y escribe un mensaje. Llegará por correo electrónico a todos los participantes (1v1, 3v3, 5v5) y sus suplentes registrados.
+                            Selecciona el torneo activo y escribe un mensaje. Llegará por correo electrónico a todos los
+                            participantes (1v1, 3v3, 5v5) y sus suplentes registrados.
                         </p>
                         <div class="form-group">
                             <label>Seleccionar Torneo Activo</label>
@@ -384,12 +397,18 @@
                             <textarea class="form-control" id="comunicadoInlineMensaje" rows="4"
                                 placeholder="Escribe aquí el comunicado oficial..."></textarea>
                         </div>
-                        <div style="padding:10px 12px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.25);border-radius:6px;font-size:0.8rem;color:var(--text-secondary);margin-bottom:14px;">
+                        <div
+                            style="padding:10px 12px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.25);border-radius:6px;font-size:0.8rem;color:var(--text-secondary);margin-bottom:14px;">
                             ✍️ <strong>Firma automática al final del correo:</strong>
-                            <span id="comunicadoInlineFirma" style="color:var(--cyan-neon);font-weight:700;margin-left:4px;">Staff de Core Invader Team</span>
+                            <span id="comunicadoInlineFirma"
+                                style="color:var(--cyan-neon);font-weight:700;margin-left:4px;">Staff de Core Invader
+                                Team</span>
                         </div>
-                        <div id="comunicadoInlineStatusBox" style="display:none;margin-bottom:12px;padding:8px 12px;border-radius:6px;font-size:0.85rem;"></div>
-                        <button type="button" class="btn btn-gold" id="btnEnviarComunicadoInline" onclick="enviarComunicadoInline()">
+                        <div id="comunicadoInlineStatusBox"
+                            style="display:none;margin-bottom:12px;padding:8px 12px;border-radius:6px;font-size:0.85rem;">
+                        </div>
+                        <button type="button" class="btn btn-gold" id="btnEnviarComunicadoInline"
+                            onclick="enviarComunicadoInline()">
                             📨 ENVIAR COMUNICADO A TODOS
                         </button>
                     </div>
@@ -464,7 +483,8 @@
                             CREAR USUARIO ADMINISTRADOR / MODERADOR</h3>
                         <div class="form-group">
                             <label>Usuario o Correo Electrónico</label>
-                            <input type="text" class="form-control" id="modEmail" placeholder="ej: mod1 o mod1@gmail.com">
+                            <input type="text" class="form-control" id="modEmail"
+                                placeholder="ej: mod1 o mod1@gmail.com">
                         </div>
                         <div class="form-group">
                             <label>Nombre</label>
@@ -481,7 +501,8 @@
                                 <option value="admin">👑 Administrador (Acceso Total)</option>
                             </select>
                         </div>
-                        <button type="button" class="btn btn-gold" onclick="crearUsuarioModerador()">➕ CREAR USUARIO</button>
+                        <button type="button" class="btn btn-gold" onclick="crearUsuarioModerador()">➕ CREAR
+                            USUARIO</button>
                     </div>
 
                     <h3 style="color:var(--cyan-neon);font-family:'Orbitron';font-size:0.9rem;margin-bottom:15px;">
@@ -501,11 +522,13 @@
                         </div>
                         <div class="form-group">
                             <label>Subtítulo del Hero</label>
-                            <input type="text" class="form-control" id="configSiteSubtitle" placeholder="⚔️ Mobile Legends Bang Bang ⚔️">
+                            <input type="text" class="form-control" id="configSiteSubtitle"
+                                placeholder="⚔️ Mobile Legends Bang Bang ⚔️">
                         </div>
                         <div class="form-group">
                             <label>Frase / Tagline del Hero</label>
-                            <input type="text" class="form-control" id="configHeroTagline" placeholder="「 Únete a la batalla... 」">
+                            <input type="text" class="form-control" id="configHeroTagline"
+                                placeholder="「 Únete a la batalla... 」">
                         </div>
                         <div class="form-group">
                             <label>URL del Logo / Emblema</label>
@@ -521,7 +544,8 @@
                         </div>
                         <div class="form-group">
                             <label>Texto del Footer</label>
-                            <input type="text" class="form-control" id="configFooterText" placeholder="⚔️ Mobile Legends Bang Bang — Comunidad Gamer ⚔️">
+                            <input type="text" class="form-control" id="configFooterText"
+                                placeholder="⚔️ Mobile Legends Bang Bang — Comunidad Gamer ⚔️">
                         </div>
                         <button type="button" class="btn btn-gold" onclick="guardarConfig()">💾 GUARDAR CAMBIOS</button>
                     </div>
