@@ -806,15 +806,326 @@ function renderTorneoForm(torneo) {
   `;
 }
 
+function parseAndNormalizeMLBBId(raw) {
+    const str = String(raw || '').trim();
+    const match = str.match(/^\s*(\d+)\s*\(\s*(\d+)\s*\)\s*$/);
+    if (!match) return null;
+    return `${match[1]}(${match[2]})`;
+}
+
+function isValidEmailAddress(email) {
+    const clean = String(email || '').trim();
+    if (!clean || clean.length > 254) return false;
+    if (clean.indexOf('..') !== -1) return false;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean);
+}
+
+let pendingPinRegistration = null;
+let emailPinCountdownInterval = null;
+
+function closeEmailPinModal() {
+    const modal = document.getElementById('emailPinModal');
+    if (modal) modal.classList.remove('active');
+    if (emailPinCountdownInterval) {
+        clearInterval(emailPinCountdownInterval);
+        emailPinCountdownInterval = null;
+    }
+}
+
+function startEmailPinCountdown(expiresAt) {
+    if (emailPinCountdownInterval) {
+        clearInterval(emailPinCountdownInterval);
+        emailPinCountdownInterval = null;
+    }
+    function tick() {
+        const el = document.getElementById('emailPinTimerText');
+        if (!el) return;
+        const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+        const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+        const secs = String(remaining % 60).padStart(2, '0');
+        if (remaining > 0) {
+            el.textContent = `⏳ Código válido por: ${mins}:${secs}`;
+            el.style.color = remaining <= 60 ? '#ff5252' : 'var(--gold)';
+        } else {
+            el.textContent = '⚠️ El código PIN ha expirado. Haz clic en "Reenviar PIN".';
+            el.style.color = '#ff5252';
+            clearInterval(emailPinCountdownInterval);
+            emailPinCountdownInterval = null;
+        }
+    }
+    tick();
+    emailPinCountdownInterval = setInterval(tick, 1000);
+}
+
+function renderEmailPinModal() {
+    const content = document.getElementById('emailPinModalContent');
+    if (!content || !pendingPinRegistration) return;
+    const payload = pendingPinRegistration.payload;
+
+    let itemsHtml = '';
+    payload.items.forEach((item, idx) => {
+        itemsHtml += `
+        <div style="border:1px solid rgba(0,229,255,0.25);border-radius:8px;padding:12px;margin-bottom:12px;background:rgba(0,0,0,0.3);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="color:var(--cyan-neon);font-size:0.9rem;">👤 ${escapeHtml(item.label)}</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:0.75rem;background:rgba(255,184,0,0.12);border:1px solid rgba(255,184,0,0.4);color:var(--gold);" onclick="toggleEditPinEmail(${idx})">
+                ✏️ Corregir correo
+              </button>
+              <button type="button" class="btn btn-sm" id="resend-pin-btn-${idx}" style="padding:4px 8px;font-size:0.75rem;background:rgba(0,229,255,0.12);border:1px solid rgba(0,229,255,0.4);color:var(--cyan-neon);" onclick="resendSinglePin(${idx})">
+                🔄 Reenviar PIN
+              </button>
+            </div>
+          </div>
+          <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">
+            Correo: <span id="pin-email-display-${idx}" style="color:#fff;font-weight:600;">${escapeHtml(item.email)}</span>
+          </div>
+          <div id="pin-edit-box-${idx}" style="display:none;margin-bottom:10px;padding:8px;border-radius:6px;background:rgba(255,184,0,0.06);border:1px dashed rgba(255,184,0,0.35);">
+            <label style="font-size:0.78rem;color:var(--gold);display:block;margin-bottom:4px;">Nuevo correo electrónico:</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <input type="email" class="form-control" id="pin-edit-input-${idx}" value="${escapeHtml(item.email)}" style="flex:1;min-width:180px;padding:6px 10px;font-size:0.85rem;">
+              <button type="button" class="btn btn-gold btn-sm" onclick="saveAndResendPinEmail(${idx})">💾 Guardar y Enviar PIN</button>
+            </div>
+          </div>
+          <input type="text" inputmode="numeric" maxlength="6" class="form-control" id="pin-code-input-${idx}" placeholder="Ingresa el PIN de 6 dígitos" style="letter-spacing:3px;font-weight:700;text-align:center;">
+        </div>
+      `;
+    });
+
+    content.innerHTML = `
+      <h3 style="color:var(--cyan-neon);font-family:'Orbitron',sans-serif;margin-bottom:8px;">🔐 VERIFICACIÓN DE CORREO</h3>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:10px;">
+        Hemos enviado un código PIN de 6 dígitos ${payload.items.length > 1 ? 'a cada correo registrado' : 'a tu correo'}. Ingrésalo para completar tu inscripción.
+      </p>
+      <div id="emailPinTimerText" style="font-size:0.9rem;font-weight:700;margin-bottom:14px;text-align:center;padding:8px;border-radius:6px;background:rgba(255,184,0,0.08);border:1px solid rgba(255,184,0,0.25);"></div>
+      <div style="max-height:340px;overflow-y:auto;padding-right:4px;">
+        ${itemsHtml}
+      </div>
+      <button type="button" class="btn btn-gold" id="confirmPinRegisterBtn" style="width:100%;margin-top:12px;font-size:1rem;" onclick="confirmEmailPinAndRegister()">
+        ✅ VERIFICAR PIN Y COMPLETAR REGISTRO
+      </button>
+    `;
+
+    startEmailPinCountdown(pendingPinRegistration.expiresAt);
+}
+
+function toggleEditPinEmail(idx) {
+    const box = document.getElementById(`pin-edit-box-${idx}`);
+    if (!box) return;
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+}
+
+function updateItemEmailInPayload(idx, newEmail) {
+    if (!pendingPinRegistration) return;
+    const payload = pendingPinRegistration.payload;
+    const item = payload.items[idx];
+    if (!item) return;
+    item.email = newEmail;
+
+    if (item.inputId) {
+        const formInput = document.getElementById(item.inputId);
+        if (formInput) formInput.value = newEmail;
+    }
+
+    if (payload.tipo === '1v1') {
+        payload.email = newEmail;
+        if (payload.lider) payload.lider.email = newEmail;
+        if (Array.isArray(payload.miembros) && payload.miembros[0]) payload.miembros[0].email = newEmail;
+    } else {
+        if (typeof item.memberIndex === 'number' && payload.miembros[item.memberIndex]) {
+            payload.miembros[item.memberIndex].email = newEmail;
+            if (item.memberIndex === 0) {
+                payload.lider.email = newEmail;
+                payload.email = newEmail;
+            }
+        }
+        if (typeof item.suplenteIndex === 'number' && payload.suplentes[item.suplenteIndex]) {
+            payload.suplentes[item.suplenteIndex].email = newEmail;
+        }
+    }
+}
+
+function saveAndResendPinEmail(idx) {
+    if (!pendingPinRegistration) return;
+    const payload = pendingPinRegistration.payload;
+    const item = payload.items[idx];
+    const input = document.getElementById(`pin-edit-input-${idx}`);
+    if (!item || !input) return;
+
+    const newEmail = input.value.trim();
+    if (!isValidEmailAddress(newEmail)) {
+        showToast('Ingresa un correo electrónico válido (ej: nombre@gmail.com)', 'error');
+        return;
+    }
+
+    const newKey = newEmail.toLowerCase();
+    for (let i = 0; i < payload.items.length; i++) {
+        if (i !== idx && payload.items[i].email.trim().toLowerCase() === newKey) {
+            showToast(`El correo "${newEmail}" ya está asignado a otro integrante.`, 'error');
+            return;
+        }
+    }
+
+    const oldEmail = item.email;
+    showToast(`Enviando nuevo código PIN a ${newEmail}...`, 'info');
+    google.script.run
+        .withSuccessHandler(r => {
+            if (r && r.success) {
+                updateItemEmailInPayload(idx, newEmail);
+                const disp = document.getElementById(`pin-email-display-${idx}`);
+                if (disp) disp.textContent = newEmail;
+                const box = document.getElementById(`pin-edit-box-${idx}`);
+                if (box) box.style.display = 'none';
+                const pinInput = document.getElementById(`pin-code-input-${idx}`);
+                if (pinInput) pinInput.value = '';
+                pendingPinRegistration.expiresAt = Date.now() + ((r.expiresInSeconds || 300) * 1000);
+                startEmailPinCountdown(pendingPinRegistration.expiresAt);
+                showToast(`Nuevo PIN enviado a ${newEmail} (válido 5 min) ✉️`, 'success');
+            } else {
+                showToast((r && r.message) || 'No se pudo enviar el nuevo PIN', 'error');
+            }
+        })
+        .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
+        .reenviarPinRegistro(payload.torneoId, payload.tipo, newEmail, oldEmail, item.label);
+}
+
+function resendSinglePin(idx) {
+    if (!pendingPinRegistration) return;
+    const payload = pendingPinRegistration.payload;
+    const item = payload.items[idx];
+    if (!item) return;
+
+    const btn = document.getElementById(`resend-pin-btn-${idx}`);
+    if (btn) btn.disabled = true;
+
+    showToast(`Reenviando PIN a ${item.email}...`, 'info');
+    google.script.run
+        .withSuccessHandler(r => {
+            if (btn) btn.disabled = false;
+            if (r && r.success) {
+                const pinInput = document.getElementById(`pin-code-input-${idx}`);
+                if (pinInput) pinInput.value = '';
+                pendingPinRegistration.expiresAt = Date.now() + ((r.expiresInSeconds || 300) * 1000);
+                startEmailPinCountdown(pendingPinRegistration.expiresAt);
+                showToast(`PIN reenviado a ${item.email} (válido 5 min) ✉️`, 'success');
+            } else {
+                showToast((r && r.message) || 'No se pudo reenviar el PIN', 'error');
+            }
+        })
+        .withFailureHandler(e => {
+            if (btn) btn.disabled = false;
+            showToast('Error: ' + e.message, 'error');
+        })
+        .reenviarPinRegistro(payload.torneoId, payload.tipo, item.email, item.email, item.label);
+}
+
+function confirmEmailPinAndRegister() {
+    if (!pendingPinRegistration) return;
+    const payload = pendingPinRegistration.payload;
+    const pinCodes = {};
+
+    for (let i = 0; i < payload.items.length; i++) {
+        const item = payload.items[i];
+        const pinEl = document.getElementById(`pin-code-input-${i}`);
+        const pinVal = pinEl ? pinEl.value.trim() : '';
+        if (!/^\d{6}$/.test(pinVal)) {
+            showToast(`Ingresa el código PIN de 6 dígitos enviado a ${item.email}`, 'error');
+            if (pinEl) pinEl.focus();
+            return;
+        }
+        pinCodes[item.email.trim().toLowerCase()] = pinVal;
+    }
+
+    const btn = document.getElementById('confirmPinRegisterBtn');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Verificando y completando registro...';
+    }
+
+    google.script.run
+        .withSuccessHandler(r => {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '✅ VERIFICAR PIN Y COMPLETAR REGISTRO';
+            }
+            if (r && r.success) {
+                closeEmailPinModal();
+                pendingPinRegistration = null;
+                const msg = payload.tipo === '1v1'
+                    ? `¡Registro exitoso! Cupos restantes: ${r.cuposRestantes} — Revisa tu correo ✉️`
+                    : `¡Equipo ${payload.teamName} registrado con éxito! Cupos restantes: ${r.cuposRestantes} — Revisa los correos ✉️`;
+                showToast(msg, 'success');
+                loadTorneoRegistro();
+                loadHistorial();
+            } else {
+                showToast((r && r.message) || 'No se pudo verificar el código PIN', 'error');
+            }
+        })
+        .withFailureHandler(e => {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '✅ VERIFICAR PIN Y COMPLETAR REGISTRO';
+            }
+            showToast('Error: ' + e.message, 'error');
+        })
+        .registrarEnTorneo(
+            payload.torneoId,
+            payload.teamName,
+            payload.tipo,
+            payload.lider,
+            payload.miembros,
+            payload.telefono,
+            payload.email,
+            payload.suplentes,
+            pinCodes
+        );
+}
+
+function startEmailPinVerificationFlow(payload) {
+    showToast('Validando datos y enviando código PIN al correo...', 'info');
+    google.script.run
+        .withSuccessHandler(r => {
+            if (r && r.success) {
+                pendingPinRegistration = {
+                    payload: payload,
+                    expiresAt: Date.now() + ((r.expiresInSeconds || 300) * 1000)
+                };
+                renderEmailPinModal();
+                const modal = document.getElementById('emailPinModal');
+                if (modal) modal.classList.add('active');
+                showToast('Código PIN enviado. Revisa tu bandeja de entrada o spam ✉️', 'success');
+            } else {
+                showToast((r && r.message) || 'No se pudo iniciar la verificación', 'error');
+            }
+        })
+        .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
+        .iniciarVerificacionRegistro(
+            payload.torneoId,
+            payload.teamName,
+            payload.tipo,
+            payload.lider,
+            payload.miembros,
+            payload.telefono,
+            payload.email,
+            payload.suplentes
+        );
+}
+
 function submitRegistro1v1(torneoId) {
     const nombre = document.getElementById(`reg-nombre-${torneoId}`).value.trim();
     const nick = document.getElementById(`reg-nick-${torneoId}`).value.trim();
-    const gameId = document.getElementById(`reg-gameid-${torneoId}`).value.trim();
+    const rawGameId = document.getElementById(`reg-gameid-${torneoId}`).value.trim();
     const telEl = document.getElementById(`reg-tel-${torneoId}`);
     const telefono = telEl ? telEl.value.trim() : '';
 
-    if (!nombre || !nick || !gameId) {
+    if (!nombre || !nick || !rawGameId) {
         showToast('Completa tu nombre, nick e ID del juego', 'error');
+        return;
+    }
+
+    const gameId = parseAndNormalizeMLBBId(rawGameId);
+    if (!gameId) {
+        showToast('ID de Mobile Legends inválido. Usa el formato ID_JUGADOR (ID_SERVIDOR), solo números y entre paréntesis. Ej: 123456789 (1234)', 'error');
         return;
     }
 
@@ -826,26 +1137,23 @@ function submitRegistro1v1(torneoId) {
     const emailEl = document.getElementById(`reg-email-${torneoId}`);
     const email = emailEl ? emailEl.value.trim() : '';
 
-    if (email && email.indexOf('@') === -1) {
-        showToast('Ingresa un correo electrónico válido', 'error');
+    if (!isValidEmailAddress(email)) {
+        showToast('Ingresa un correo electrónico válido (debe contener @ y dominio, ej: tucorreo@gmail.com)', 'error');
         return;
     }
 
-    showToast('Validando registro y cupo...', 'info');
-
     const lider = { nombre, nick, gameId, telefono, email };
-    google.script.run
-        .withSuccessHandler(r => {
-            if (r && r.success) {
-                showToast(`¡Registro exitoso! Cupos restantes: ${r.cuposRestantes}${email ? ' — Revisa tu correo ✉️' : ''}`, 'success');
-                loadTorneoRegistro();
-                loadHistorial();
-            } else {
-                showToast((r && r.message) || 'No se pudo registrar', 'error');
-            }
-        })
-        .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
-        .registrarEnTorneo(torneoId, '', '1v1', lider, [lider], telefono, email, []);
+    startEmailPinVerificationFlow({
+        torneoId,
+        teamName: '',
+        tipo: '1v1',
+        lider,
+        miembros: [lider],
+        telefono,
+        email,
+        suplentes: [],
+        items: [{ id: 'main', label: nick, email, inputId: `reg-email-${torneoId}` }]
+    });
 }
 
 function submitRegistroTeam(torneoId, tipo) {
@@ -866,6 +1174,7 @@ function submitRegistroTeam(torneoId, tipo) {
     const memberCount = tipo === '3v3' ? 3 : 5;
     const maxSuplentes = tipo === '3v3' ? 1 : 2;
     const miembros = [];
+    const items = [];
     const seenGids = new Set();
     const seenNicks = new Set();
     const seenEmails = new Set();
@@ -873,17 +1182,24 @@ function submitRegistroTeam(torneoId, tipo) {
     for (let i = 1; i <= memberCount; i++) {
         const nombre = document.getElementById(`reg-mn-${torneoId}-${i}`).value.trim();
         const nick = document.getElementById(`reg-mk-${torneoId}-${i}`).value.trim();
-        const gameId = document.getElementById(`reg-mi-${torneoId}-${i}`).value.trim();
+        const rawGameId = document.getElementById(`reg-mi-${torneoId}-${i}`).value.trim();
         const emailEl = document.getElementById(`reg-me-${torneoId}-${i}`);
         const email = emailEl ? emailEl.value.trim() : '';
+        const roleLabel = i === 1 ? 'Líder / Capitán' : 'Integrante Titular #' + i;
 
-        if (!nombre || !nick || !gameId) {
-            showToast(`Faltan datos del ${i === 1 ? 'Líder / Capitán' : 'Integrante Titular #' + i}`, 'error');
+        if (!nombre || !nick || !rawGameId) {
+            showToast(`Faltan datos del ${roleLabel}`, 'error');
             return;
         }
 
-        if (!email || email.indexOf('@') === -1) {
-            showToast(`Ingresa un correo electrónico válido para el ${i === 1 ? 'Líder / Capitán' : 'Integrante Titular #' + i}`, 'error');
+        const gameId = parseAndNormalizeMLBBId(rawGameId);
+        if (!gameId) {
+            showToast(`ID de Mobile Legends inválido en ${roleLabel}. Usa el formato ID_JUGADOR (ID_SERVIDOR), solo números y entre paréntesis. Ej: 123456789 (1234)`, 'error');
+            return;
+        }
+
+        if (!isValidEmailAddress(email)) {
+            showToast(`Ingresa un correo electrónico válido (ej: correo@gmail.com) para el ${roleLabel}`, 'error');
             return;
         }
 
@@ -908,6 +1224,13 @@ function submitRegistroTeam(torneoId, tipo) {
         seenNicks.add(cleanN);
         seenEmails.add(cleanE);
         miembros.push({ nombre, nick, gameId, email });
+        items.push({
+            id: `m-${i}`,
+            label: `${i === 1 ? 'Líder' : 'Titular #' + i} (${nick})`,
+            email,
+            inputId: `reg-me-${torneoId}-${i}`,
+            memberIndex: i - 1
+        });
     }
 
     // Suplentes opcionales
@@ -920,17 +1243,22 @@ function submitRegistroTeam(torneoId, tipo) {
 
         const sNombre = sNombreEl ? sNombreEl.value.trim() : '';
         const sNick = sNickEl ? sNickEl.value.trim() : '';
-        const sGid = sGidEl ? sGidEl.value.trim() : '';
+        const rawSGid = sGidEl ? sGidEl.value.trim() : '';
         const sEmail = sEmailEl ? sEmailEl.value.trim() : '';
 
         // Si se empezó a llenar algún dato del suplente, exigir todos
-        if (sNombre || sNick || sGid || sEmail) {
-            if (!sNombre || !sNick || !sGid || !sEmail) {
+        if (sNombre || sNick || rawSGid || sEmail) {
+            if (!sNombre || !sNick || !rawSGid || !sEmail) {
                 showToast(`Completa todos los datos (Nombre, Nick, ID y Correo) del Suplente #${s}`, 'error');
                 return;
             }
-            if (sEmail.indexOf('@') === -1) {
-                showToast(`Ingresa un correo válido para el Suplente #${s}`, 'error');
+            const sGid = parseAndNormalizeMLBBId(rawSGid);
+            if (!sGid) {
+                showToast(`ID de Mobile Legends inválido en Suplente #${s}. Usa el formato ID_JUGADOR (ID_SERVIDOR), solo números y entre paréntesis.`, 'error');
+                return;
+            }
+            if (!isValidEmailAddress(sEmail)) {
+                showToast(`Ingresa un correo válido (ej: suplente@gmail.com) para el Suplente #${s}`, 'error');
                 return;
             }
 
@@ -955,26 +1283,30 @@ function submitRegistroTeam(torneoId, tipo) {
             seenNicks.add(cleanSN);
             seenEmails.add(cleanSE);
             suplentes.push({ nombre: sNombre, nick: sNick, gameId: sGid, email: sEmail, suplenteNum: s });
+            items.push({
+                id: `s-${s}`,
+                label: `Suplente #${s} (${sNick})`,
+                email: sEmail,
+                inputId: `reg-se-${torneoId}-${s}`,
+                suplenteIndex: suplentes.length - 1
+            });
         }
     }
-
-    showToast('Validando jugadores y enviando inscripción...', 'info');
 
     const lider = Object.assign({}, miembros[0]);
     lider.telefono = telefono;
 
-    google.script.run
-        .withSuccessHandler(r => {
-            if (r && r.success) {
-                showToast(`¡Equipo ${teamName} registrado con éxito! Cupos restantes: ${r.cuposRestantes} — Revisa los correos ✉️`, 'success');
-                loadTorneoRegistro();
-                loadHistorial();
-            } else {
-                showToast((r && r.message) || 'No se pudo registrar al equipo', 'error');
-            }
-        })
-        .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
-        .registrarEnTorneo(torneoId, teamName, tipo, lider, miembros, telefono, lider.email, suplentes);
+    startEmailPinVerificationFlow({
+        torneoId,
+        teamName,
+        tipo,
+        lider,
+        miembros,
+        telefono,
+        email: lider.email,
+        suplentes,
+        items
+    });
 }
 
 // ---- CUENTA REGRESIVA UNIVERSAL Y SEGURA ----
