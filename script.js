@@ -534,27 +534,44 @@ function registrarClan() {
     const nombre = document.getElementById('clanNombre').value.trim();
     const nick = document.getElementById('clanNick').value.trim();
     const gameId = document.getElementById('clanGameId').value.trim();
-    const rol = document.getElementById('clanRol').value;
+    const celular = document.getElementById('clanCelular').value.trim();
+    const email = document.getElementById('clanEmail').value.trim();
+    const checkedRoles = Array.from(document.querySelectorAll('input[name="clanRolCheck"]:checked')).map(cb => cb.value);
+    const rol = checkedRoles.join(', ');
 
-    if (!nombre || !nick || !gameId || !rol) {
-        showToast('Por favor completa todos los campos del clan', 'error');
+    if (!nombre || !nick || !gameId || !celular || !email || checkedRoles.length === 0) {
+        showToast('Por favor completa todos los campos y selecciona al menos 1 rol', 'error');
         return;
     }
+
+    if (!isValidEmailAddress(email)) {
+        showToast('Ingresa un correo electrónico válido (debe contener @ y dominio, ej: usuario@gmail.com)', 'error');
+        return;
+    }
+
+    const msgBox = document.getElementById('clanRegSuccessMsg');
+    if (msgBox) msgBox.style.display = 'none';
 
     google.script.run
         .withSuccessHandler(r => {
             if (r && r.success) {
-                showToast('¡Solicitud enviada con éxito! Un admin la revisará pronto.', 'success');
+                showToast('¡Solicitud enviada con éxito! Revisa tu correo en las próximas horas ✉️', 'success');
+                if (msgBox) {
+                    msgBox.innerHTML = `✅ <strong>¡Solicitud enviada con éxito!</strong><br>En las próximas horas recibirás una respuesta en tu correo (<strong>${escapeHtml(email)}</strong>). Recuerda revisar tu <strong>buzón principal, no deseados y spam</strong>.`;
+                    msgBox.style.display = 'block';
+                }
                 document.getElementById('clanNombre').value = '';
                 document.getElementById('clanNick').value = '';
                 document.getElementById('clanGameId').value = '';
-                document.getElementById('clanRol').value = '';
+                document.getElementById('clanCelular').value = '';
+                document.getElementById('clanEmail').value = '';
+                document.querySelectorAll('input[name="clanRolCheck"]').forEach(cb => { cb.checked = false; });
             } else {
-                showToast('Error al enviar la solicitud', 'error');
+                showToast((r && r.message) || 'Error al enviar la solicitud', 'error');
             }
         })
         .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
-        .registrarClan(nombre, nick, gameId, rol);
+        .registrarClan(nombre, nick, gameId, rol, celular, email);
 }
 
 // ---- HISTORIAL DE TORNEOS ----
@@ -1956,24 +1973,70 @@ function loadAdminClan() {
             container.innerHTML = `
         <table class="admin-table">
           <thead>
-            <tr><th>Nombre</th><th>Nick</th><th>Game ID</th><th>Rol</th><th>Fecha</th></tr>
+            <tr><th>Nombre</th><th>Nick</th><th>Game ID</th><th>Roles</th><th>Celular</th><th>Correo</th><th>Estado</th><th>Fecha</th><th>Acciones</th></tr>
           </thead>
           <tbody>
-            ${registros.map(r => `
+            ${registros.map(r => {
+                const estado = (r.estado || 'pendiente').toLowerCase();
+                let estadoBadge = '<span class="badge badge-gold">Pendiente</span>';
+                if (estado === 'aceptado') estadoBadge = '<span class="badge" style="background:rgba(0,230,118,0.15);color:#00e676;border:1px solid rgba(0,230,118,0.4);">✅ Aceptado</span>';
+                else if (estado === 'rechazado') estadoBadge = '<span class="badge" style="background:rgba(255,82,82,0.15);color:#ff5252;border:1px solid rgba(255,82,82,0.4);">❌ Rechazado</span>';
+
+                const safeNick = escapeHtml(r.nick).replace(/'/g, "\\'");
+                const safeEmail = escapeHtml(r.email || '').replace(/'/g, "\\'");
+                const actionsHtml = !r.email
+                    ? '<span class="text-muted" style="font-size:0.78rem;">Sin correo</span>'
+                    : (estado === 'pendiente'
+                        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+                             <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:0.75rem;background:rgba(0,230,118,0.15);border:1px solid #00e676;color:#00e676;" onclick="responderClanSolicitud(${r.rowIndex}, '${safeNick}', '${safeEmail}', 'aceptado', this)">✅ Aceptar</button>
+                             <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:0.75rem;background:rgba(255,82,82,0.15);border:1px solid #ff5252;color:#ff5252;" onclick="responderClanSolicitud(${r.rowIndex}, '${safeNick}', '${safeEmail}', 'rechazado', this)">❌ Rechazar</button>
+                           </div>`
+                        : `<span class="text-muted" style="font-size:0.78rem;">Respondido</span>`);
+
+                return `
               <tr>
                 <td style="color:var(--text-primary);font-weight:600;">${escapeHtml(r.nombre)}</td>
                 <td><span class="badge badge-cyan">${escapeHtml(r.nick)}</span></td>
                 <td>${escapeHtml(r.gameId)}</td>
                 <td>${escapeHtml(r.rol)}</td>
+                <td>${escapeHtml(r.celular || '-')}</td>
+                <td>${escapeHtml(r.email || '-')}</td>
+                <td>${estadoBadge}</td>
                 <td class="text-muted">${r.fecha || '-'}</td>
+                <td>${actionsHtml}</td>
               </tr>
-            `).join('')}
+            `;
+            }).join('')}
           </tbody>
         </table>
       `;
         })
         .withFailureHandler(e => showToast('Error: ' + e.message, 'error'))
         .getClanRegistros();
+}
+
+function responderClanSolicitud(rowIndex, nick, email, decision, btnEl) {
+    const actionLabel = decision === 'aceptado' ? 'ACEPTAR' : 'RECHAZAR';
+    if (!confirm(`¿Seguro que deseas ${actionLabel} la solicitud de "${nick}" y enviar la notificación a ${email}?`)) {
+        return;
+    }
+    if (btnEl) btnEl.disabled = true;
+    showToast(`Enviando respuesta por correo a ${email}...`, 'info');
+    google.script.run
+        .withSuccessHandler(r => {
+            if (btnEl) btnEl.disabled = false;
+            if (r && r.success) {
+                showToast(`Solicitud ${decision === 'aceptado' ? 'aceptada' : 'rechazada'} y correo enviado a ${r.email} ✉️`, 'success');
+                loadAdminClan();
+            } else {
+                showToast((r && r.message) || 'No se pudo procesar la respuesta', 'error');
+            }
+        })
+        .withFailureHandler(e => {
+            if (btnEl) btnEl.disabled = false;
+            showToast('Error: ' + e.message, 'error');
+        })
+        .responderSolicitudClan(rowIndex, nick, email, decision);
 }
 
 // ---- ADMIN CONFIG ----
