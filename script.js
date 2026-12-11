@@ -2346,17 +2346,31 @@ function _loadDetalleParticipantes(torneoId, torneo) {
             const partEl = document.getElementById('detalleTorneoParticipantes');
             if (!partEl) return;
 
+            const hasRegistros = Array.isArray(registros) && registros.length > 0;
+            const startCollapsed = hasRegistros && (registros.length > 3 || torneo.estado === 'en curso' || torneo.estado === 'finalizado');
+
             let html = `<div class="card mb-20" style="border-left:4px solid var(--cyan-neon);padding:20px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:15px;">
-                        <h3 style="color:var(--cyan-neon);font-family:'Orbitron';font-size:1rem;margin:0;">
-                            📋 PARTICIPANTES REGISTRADOS (${registros.length}/8)
-                        </h3>
-                        ${registros.length === 8 ? '<span class="badge badge-gold">CUPO COMPLETO (8/8)</span>' : ''}
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;${hasRegistros ? 'cursor:pointer;' : 'margin-bottom:15px;'}" ${hasRegistros ? `onclick="toggleDetalleParticipantes(${registros.length})"` : ''}>
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <h3 style="color:var(--cyan-neon);font-family:'Orbitron';font-size:1rem;margin:0;">
+                                📋 PARTICIPANTES REGISTRADOS (${registros ? registros.length : 0}/8)
+                            </h3>
+                            ${registros && registros.length === 8 ? '<span class="badge badge-gold">CUPO COMPLETO (8/8)</span>' : ''}
+                        </div>
+                        ${hasRegistros ? `
+                            <button type="button" class="btn btn-sm btn-outline" id="btnToggleParticipantes" onclick="event.stopPropagation();toggleDetalleParticipantes(${registros.length})">
+                                ${startCollapsed ? `🔽 Expandir (${registros.length})` : '🔼 Contraer'}
+                            </button>
+                        ` : ''}
                     </div>`;
 
-            if (!registros || registros.length === 0) {
+            if (!hasRegistros) {
                 html += '<p class="text-muted">Aún no hay participantes inscritos.</p>';
             } else {
+                html += `<div id="detalleParticipantesHint" class="text-muted" style="font-size:0.82rem;margin-top:8px;display:${startCollapsed ? 'block' : 'none'};">
+                            👥 Lista contraída (${registros.length} ${registros.length === 1 ? 'inscrito' : 'inscritos'}). Haz clic en <strong>Expandir</strong> para ver todos los participantes.
+                         </div>`;
+                html += `<div id="detalleParticipantesBody" style="display:${startCollapsed ? 'none' : 'block'};margin-top:15px;">`;
                 html += '<div class="participants-grid">';
                 registros.forEach((r, i) => {
                     const miembros = (r.miembros || []).map(m =>
@@ -2387,7 +2401,7 @@ function _loadDetalleParticipantes(torneoId, torneo) {
                             ${suplentesHtml}
                         </div>`;
                 });
-                html += '</div>';
+                html += '</div></div>';
             }
 
             // Admin / Moderador: botones de comunicado y sorteo
@@ -2417,6 +2431,17 @@ function _loadDetalleParticipantes(torneoId, torneo) {
         })
         .withFailureHandler(e => showToast('Error al cargar participantes', 'error'))
         .getRegistrosTorneo(torneoId);
+}
+
+function toggleDetalleParticipantes(totalCount) {
+    const body = document.getElementById('detalleParticipantesBody');
+    const btn = document.getElementById('btnToggleParticipantes');
+    const hint = document.getElementById('detalleParticipantesHint');
+    if (!body || !btn) return;
+    const isHidden = body.style.display === 'none';
+    body.style.display = isHidden ? 'block' : 'none';
+    if (hint) hint.style.display = isHidden ? 'none' : 'block';
+    btn.innerHTML = isHidden ? '🔼 Contraer' : `🔽 Expandir (${totalCount})`;
 }
 
 function _loadDetalleBracket(torneoId, torneo) {
